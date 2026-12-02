@@ -60,7 +60,6 @@
 
 DROP FUNCTION public.update_asset_market_data(uuid, numeric, text, text, text, text, text, text);
 
--- grant-exempt: service_role
 CREATE FUNCTION public.update_asset_market_data(
   p_asset_id UUID,
   p_current_price NUMERIC DEFAULT NULL,

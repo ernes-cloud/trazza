@@ -9,7 +9,7 @@ import {
 } from './cleanAssets.mjs';
 
 /*
- * Simulación del despliegue de SERVIDOR.md en un directorio temporal:
+ * Simulación del despliegue (fases del plan de despliegue) en un directorio temporal:
  *   c0 → assets nuevos sin --delete; c1 → app.html y 404.html; c2 → resto de HTML
  *   con --delete (salvo assets/); e) → curl en verde; record → manifiesto.
  * Cada build falso: un index.html que carga entry.js y style.css; entry.js hace

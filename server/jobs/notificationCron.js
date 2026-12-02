@@ -56,38 +56,13 @@ function isQuoteFresh(regularMarketTime) {
   return tradeDay === todayUTC;
 }
 
-// Fecha local de calendario en 'YYYY-MM-DD'. El servidor corre en UTC y los
-// avisos son de calendario: con toISOString() una pasada a las 00:30 de la
-// zona avisaría con la fecha de ayer. APP_TIMEZONE must be a valid IANA zone;
-// anything else (including an empty value) falls back to UTC.
-function resolveAppTimeZone(raw = process.env.APP_TIMEZONE) {
-  const zone = typeof raw === 'string' ? raw.trim() : '';
-  if (!zone) return 'UTC';
-  try {
-    new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date());
-    return zone;
-  } catch {
-    return 'UTC';
-  }
-}
-
+// Fecha local de Madrid en 'YYYY-MM-DD'. El servidor corre en UTC y los avisos
+// son de calendario: con toISOString() una pasada a las 00:30 de Madrid
+// avisaría con la fecha de ayer.
 function madridToday() {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: resolveAppTimeZone(), year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(new Date());
-}
-
-const MIN_RECURRING_END_INTERVAL_MS = 60_000;
-const MAX_RECURRING_END_INTERVAL_MS = 2147483647;
-const DEFAULT_RECURRING_END_INTERVAL_MS = 6 * 60 * 60 * 1000;
-
-/** Recurring-end cron interval. Invalid, non-finite, < 60s or > 2^31-1 → 6h. */
-function recurringEndIntervalMs() {
-  const n = Number(process.env.EXPENSES_RECURRING_END_INTERVAL_MS);
-  if (!Number.isFinite(n) || n < MIN_RECURRING_END_INTERVAL_MS || n > MAX_RECURRING_END_INTERVAL_MS) {
-    return DEFAULT_RECURRING_END_INTERVAL_MS;
-  }
-  return n;
 }
 
 // Built once per cron run, cleared before the next run
@@ -469,6 +444,7 @@ async function checkPortfolioAlerts() {
   }
 }
 
+// ─── Recurring expenses about to end ──────────────────────────────────────────
 
 async function checkRecurringEndings() {
   console.log('[notificationCron] Running recurring-end check…');
@@ -481,6 +457,7 @@ async function checkRecurringEndings() {
     .order('id'));
 
   if (error) {
+    // 42703 = columna no existe (migración sin aplicar). No es fallo del cron.
     if (error.code === '42703' || error.code === '42P01') {
       console.warn('[notificationCron] recurring-end check skipped (schema not migrated yet)');
       return;
@@ -555,5 +532,6 @@ export function startNotificationCron() {
   // Portfolio-level alert every 15 minutes
   setInterval(runPortfolio, 15 * 60 * 1000);
 
-  setInterval(runRecurringEnd, recurringEndIntervalMs());
+  // Recurring-end alerts every 6 hours (aviso de granularidad diaria; dedup 24h por prefijo)
+  setInterval(runRecurringEnd, 6 * 60 * 60 * 1000);
 }

@@ -41,55 +41,64 @@ BEGIN
   IF to_regclass('public.user_preferences') IS NULL THEN
     RAISE EXCEPTION 'public.user_preferences no existe: revisa el proyecto antes de aplicar esto';
   END IF;
-END $$;
-
--- ── 1–2. Guardia + trigger (solo si la columna `plan` existe todavía) ─────
-DO $$
-BEGIN
-  IF to_regclass('public.user_preferences') IS NULL THEN
-    RETURN;
-  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public'
       AND table_name   = 'user_preferences'
       AND column_name  = 'plan'
   ) THEN
-    RETURN;
+    RAISE EXCEPTION 'public.user_preferences.plan no existe: nada que proteger (revisa requireAdmin.js)';
   END IF;
+END $$;
 
-  EXECUTE $guard$
+-- ── 1. El guardia ────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.guard_user_preferences_plan()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY INVOKER              -- corre con el rol que invoca: es lo que permite distinguirlo
 SET search_path = public, pg_temp
-AS $fn$
+AS $$
 BEGIN
+  -- Solo se vigila al cliente REST. `service_role` (el server Express, que es
+  -- quien cambia planes legitimamente via PATCH /api/admin/users/:id/plan),
+  -- `postgres` y los superusuarios de las migraciones pasan sin tocar.
   IF current_user NOT IN ('authenticated', 'anon') THEN
     RETURN NEW;
   END IF;
 
+  -- La condicion se lee: "si el valor resultante es PRIVILEGIADO y ademas es un
+  -- estreno (INSERT) o un CAMBIO (UPDATE), corta".
+  --
+  -- Formulada asi es imposible escalar e imposible romper un guardado legitimo:
+  --   * free -> premium/admin  ... cortado (escalada / fraude de plan de pago)
+  --   * premium -> admin       ... cortado
+  --   * admin -> admin         ... permitido (el dueño guardando sus ajustes)
+  --   * premium -> premium     ... permitido (idem)
+  --   * NULL -> NULL           ... permitido (fila sin plan que se reescribe)
+  --   * premium/admin -> free  ... permitido a proposito: aterrizar en el valor
+  --                                NO privilegiado no puede conceder nada, y
+  --                                dejarlo pasar garantiza que ningun payload
+  --                                del cliente pueda fallar por esta regla.
   IF COALESCE(NEW.plan, 'free') <> 'free'
      AND (TG_OP = 'INSERT' OR NEW.plan IS DISTINCT FROM OLD.plan)
   THEN
     RAISE EXCEPTION
       'plan no es escribible por el rol % (usa el service role: PATCH /api/admin/users/:id/plan)',
       current_user
-      USING ERRCODE = '42501';
+      USING ERRCODE = '42501';   -- insufficient_privilege
   END IF;
 
   RETURN NEW;
 END;
-$fn$;
-$guard$;
+$$;
 
-  DROP TRIGGER IF EXISTS guard_plan_column ON public.user_preferences;
-  CREATE TRIGGER guard_plan_column
-    BEFORE INSERT OR UPDATE ON public.user_preferences
-    FOR EACH ROW
-    EXECUTE FUNCTION public.guard_user_preferences_plan();
-END $$;
+-- ── 2. El enganche ───────────────────────────────────────────────────────────
+DROP TRIGGER IF EXISTS guard_plan_column ON public.user_preferences;
+
+CREATE TRIGGER guard_plan_column
+  BEFORE INSERT OR UPDATE ON public.user_preferences
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_user_preferences_plan();
 
 -- ── 3. Como comprobar que funciona ───────────────────────────────────────────
 -- Desde el SQL editor de Supabase (que corre como `postgres`, no como

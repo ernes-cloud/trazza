@@ -144,7 +144,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.brokers, public.portfolios, publi
 CREATE TABLE IF NOT EXISTS public.email_sends (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   kind text NOT NULL DEFAULT 'test',
-  recipient text NOT NULL DEFAULT 'x@example.com',
+  recipient text NOT NULL DEFAULT 'x@example.test',
   status text NOT NULL DEFAULT 'sent',
   provider text NOT NULL DEFAULT 'resend',
   created_at timestamptz NOT NULL DEFAULT now()

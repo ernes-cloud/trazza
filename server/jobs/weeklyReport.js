@@ -1,8 +1,11 @@
 /**
  * Informe semanal de cartera por correo (lunes desde las 08:00 de Madrid).
  *
- * Corre cada hora y solo actúa dentro de la ventana; la deduplicación persiste en
- * `report_sends` (una fila por usuario y semana de Madrid).
+ * Corre cada hora y solo actúa dentro de la ventana; la deduplicación es por
+ * `email_sends` (kind = 'weekly_report', status = 'sent', desde el lunes 00:00
+ * de Madrid), así que un reinicio del server o una pasada repetida no mandan
+ * dos informes la misma semana. Un envío fallido se reintenta en la pasada
+ * siguiente, dentro del mismo lunes.
  *
  * Quién lo recibe: usuarios con foto en `portfolio_snapshots` (scope general),
  * cartera con valor > 0 y el correo permitido: `wantsEmail(prefs, 'weekly')`,
@@ -15,6 +18,7 @@ import { supabaseAdmin } from '../lib/adminSupabase.js';
 import { sendEmail } from '../lib/emailTransport.js';
 import { addLog } from '../lib/logBuffer.js';
 import { wantsEmail } from '../lib/emailPrefs.js';
+import { pingHeartbeat, isHealthyWeeklyRun } from '../lib/heartbeat.js';
 import {
   isWeeklyReportWindow, madridWeekStartUtc, buildWeeklyReport, renderWeeklyReportEmail, EVENTS_DAYS_AHEAD,
 } from '../lib/weeklyReport.js';
@@ -23,7 +27,6 @@ import {
   fetchDividendCalendar, fetchEarningsCalendar, getDividendFromYahoo, getEarningsFromYahoo,
 } from '../lib/marketCalendar.js';
 import { isCashPosition } from '../../src/lib/positionKind.js';
-import { claimReportSend } from '../lib/reportSends.js';
 
 const RUN_EVERY_MS = 60 * 60 * 1000;
 const STARTUP_DELAY_MS = 3 * 60 * 1000;   // detrás del cron de notificaciones y del de snapshots
@@ -31,6 +34,10 @@ const HISTORY_DAYS = 15;                   // margen para encontrar la foto de h
 const PAGE_SIZE = 1000;
 
 let running = false;
+// Segunda red contra duplicados, por si el registro en `email_sends` falla
+// (el registro es fire-and-forget y no avisa al llamante): semana → usuarios
+// a los que este proceso ya envió.
+const sentThisProcess = new Map();
 
 async function loadSnapshotsByUser(sinceIso) {
   const byUser = new Map();
@@ -180,22 +187,31 @@ export async function runWeeklyReports({ now = new Date(), force = false, onlyUs
     if (onlyUserId) userIds = userIds.filter((id) => id === onlyUserId);
     if (!userIds.length) return { users: 0 };
 
-    const { data: prefs, error: prefErr } = await supabaseAdmin
-      .from('user_preferences')
-      .select('*')
-      .in('user_id', userIds);
+    const [{ data: prefs, error: prefErr }, { data: alreadySent, error: sentErr }] = await Promise.all([
+      // select('*'): una columna nombrada sin migrar tumbaría la consulta entera.
+      supabaseAdmin.from('user_preferences').select('*').in('user_id', userIds),
+      supabaseAdmin.from('email_sends').select('user_id')
+        .eq('kind', 'weekly_report').eq('status', 'sent')
+        .gte('created_at', weekStart.toISOString()).in('user_id', userIds),
+    ]);
     if (prefErr) throw new Error(`user_preferences: ${prefErr.message}`);
+    // Sin poder saber a quién ya se envió, NO se envía: un duplicado semanal
+    // por cada pasada horaria sería mucho peor que un lunes sin informe.
+    if (sentErr) throw new Error(`email_sends: ${sentErr.message}`);
 
     // Interruptor general Y el de "Informe semanal" de Ajustes (antes se ignoraba).
     const optedOut = new Set((prefs || []).filter((p) => !wantsEmail(p, 'weekly')).map((p) => p.user_id));
     // Idioma del informe: el que la app guarda en user_preferences.language.
     const langByUser = new Map((prefs || []).map((p) => [p.user_id, p.language === 'en' ? 'en' : 'es']));
     const weekKey = weekStart.toISOString();
+    if (!sentThisProcess.has(weekKey)) sentThisProcess.set(weekKey, new Set());
+    const sentLocal = sentThisProcess.get(weekKey);
+    const sent = test ? new Set() : new Set([...(alreadySent || []).map((r) => r.user_id), ...sentLocal]);
 
     const summary = { users: userIds.length, sent: 0, skipped: 0, failed: 0 };
     // Primero se descarta a quien no toca: así no se consulta el calendario de
     // mercado para nadie que no vaya a recibir el correo.
-    const pending = userIds.filter((id) => !optedOut.has(id));
+    const pending = userIds.filter((id) => !optedOut.has(id) && !sent.has(id));
     summary.skipped += userIds.length - pending.length;
     if (!pending.length) return summary;
 
@@ -225,20 +241,12 @@ export async function runWeeklyReports({ now = new Date(), force = false, onlyUs
       const email = userData?.user?.email;
       if (userErr || !email) { summary.skipped++; continue; }
 
-      if (!test) {
-        const claim = await claimReportSend({ userId, kind: 'weekly_report', periodKey: weekKey });
-        if (claim && !claim.claimed) {
-          summary.skipped++;
-          continue;
-        }
-      }
-
       const { subject, text, html } = renderWeeklyReportEmail(report, { lang: langByUser.get(userId) });
       const result = await sendEmail({
         kind: test ? 'test' : 'weekly_report',
         userId, to: email, subject: test ? `[Prueba] ${subject}` : subject, text, html,
       });
-      if (result.ok) summary.sent++;
+      if (result.ok) { summary.sent++; if (!test) sentLocal.add(userId); }
       else summary.failed++;
     }
 
@@ -256,6 +264,7 @@ export function startWeeklyReportCron() {
     return;
   }
   const run = () => runWeeklyReports()
+    .then((summary) => { if (isHealthyWeeklyRun(summary)) pingHeartbeat('HEARTBEAT_WEEKLY_REPORT_URL'); })
     .catch((e) => {
       console.error('[weeklyReport] run error:', e.message);
       addLog('error', 'email', `Informe semanal: ${e.message}`);

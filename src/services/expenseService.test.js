@@ -602,22 +602,22 @@ describe('el gasto de un proyecto consume su sobre (no el ahorro libre)', () => 
 
   it('el saldo reservado baja por lo ya gastado: es lo que libera el ahorro', () => {
     const spending = computeGoalSpendingByGoal([project], entries);
-    expect(computeAllocatedTotal([goal])).toBe(700);            // sin proyectos, como antes
-    expect(computeAllocatedTotal([goal], spending)).toBe(9);    // 700 − 691 ya gastados
+    expect(computeAllocatedTotal([goal]).total).toBe(700);            // sin proyectos, como antes
+    expect(computeAllocatedTotal([goal], spending).total).toBe(9);    // 700 − 691 ya gastados
   });
 
   it('el disponible para asignar deja de penalizar dos veces el mismo gasto', () => {
     const ahorro = 16756;
     const spending = computeGoalSpendingByGoal([project], entries);
-    const antes = ahorro - computeAllocatedTotal([goal]);
-    const ahora = ahorro - computeAllocatedTotal([goal], spending);
+    const antes = ahorro - computeAllocatedTotal([goal]).total;
+    const ahora = ahorro - computeAllocatedTotal([goal], spending).total;
     expect(ahora - antes).toBe(691); // exactamente el viaje ya pagado
   });
 
   it('pasarse del sobre no genera reserva negativa (el exceso ya bajó del ahorro)', () => {
     const caro = { ...goal, allocated_amount: 500 };
     const spending = computeGoalSpendingByGoal([project], entries); // 691 > 500
-    expect(computeAllocatedTotal([caro], spending)).toBe(0);
+    expect(computeAllocatedTotal([caro], spending).total).toBe(0);
   });
 
   it('computeGoalProgress trata el sobre como saldo: apartado − gastado', () => {
@@ -679,7 +679,7 @@ describe('el gasto de un proyecto consume su sobre (no el ahorro libre)', () => 
       // Congelar la META no puede volver a congelar el DINERO: si no, el gasto
       // del viaje volvería a penalizar dos veces el disponible.
       const spending = { g3: 3000 };
-      expect(computeAllocatedTotal([cumplida], spending)).toBe(2000);
+      expect(computeAllocatedTotal([cumplida], spending).total).toBe(2000);
     });
 
     it('nunca marca conseguida una meta sin objetivo (un sobre libre)', () => {
@@ -740,17 +740,17 @@ describe('cierre de una meta: vencida y completada', () => {
       // Arrange: 340 € apartados en una meta cuya fecha ya pasó
       const goals = [meta()];
       // Act / Assert
-      expect(computeAllocatedTotal(goals, {}, { today: '2026-05-01' })).toBe(340); // aún viva
-      expect(computeAllocatedTotal(goals, {}, { today: '2026-08-22' })).toBe(0);   // vencida
+      expect(computeAllocatedTotal(goals, {}, { today: '2026-05-01' }).total).toBe(340); // aún viva
+      expect(computeAllocatedTotal(goals, {}, { today: '2026-08-22' }).total).toBe(0);   // vencida
     });
 
     it('una meta completada deja de retener aunque la fecha sea futura', () => {
       const cerrada = meta({ target_date: '2027-01-01', completed_at: '2026-08-22T10:00:00Z' });
-      expect(computeAllocatedTotal([cerrada], {}, { today: '2026-08-22' })).toBe(0);
+      expect(computeAllocatedTotal([cerrada], {}, { today: '2026-08-22' }).total).toBe(0);
     });
 
     it('sin today no se liquida por vencimiento (compatibilidad)', () => {
-      expect(computeAllocatedTotal([meta()], {})).toBe(340);
+      expect(computeAllocatedTotal([meta()], {}).total).toBe(340);
     });
 
     it('libera solo el SALDO: lo ya gastado no vuelve dos veces', () => {
@@ -758,7 +758,7 @@ describe('cierre de una meta: vencida y completada', () => {
       // retenidos, y al vencer se liberan esos 240 (los 100 ya bajaron del ahorro).
       const p = computeGoalProgress({ goal: meta(), today: '2026-08-22', spent: 100 });
       expect(p.released).toBe(240);
-      expect(computeAllocatedTotal([meta()], { g9: 100 }, { today: '2026-08-22' })).toBe(0);
+      expect(computeAllocatedTotal([meta()], { g9: 100 }, { today: '2026-08-22' }).total).toBe(0);
     });
   });
 
@@ -807,7 +807,7 @@ describe('cierre de una meta: vencida y completada', () => {
     });
 
     it('el exceso NO se resta otra vez del pool (ya bajó del ahorro por su gasto)', () => {
-      expect(computeAllocatedTotal([meta()], { g9: 500 }, { today: '2026-05-01' })).toBe(0);
+      expect(computeAllocatedTotal([meta()], { g9: 500 }, { today: '2026-05-01' }).total).toBe(0);
     });
   });
 });
@@ -887,7 +887,7 @@ describe('las metas suman lo mismo en la tarjeta y en la cabecera', () => {
       return acc + (p.closed ? 0 : p.balance);
     }, 0);
     // Assert
-    expect(sumaTarjetas).toBe(computeAllocatedTotal(goals, spending, { today: TODAY }));
+    expect(sumaTarjetas).toBe(computeAllocatedTotal(goals, spending, { today: TODAY }).total);
     expect(sumaTarjetas).toBe(3800 + 9); // viva + lo que queda del sobre gastado
   });
 
@@ -895,7 +895,7 @@ describe('las metas suman lo mismo en la tarjeta y en la cabecera', () => {
     const p = computeGoalProgress({ goal: goals[1], today: TODAY });
     expect(p.closed).toBe(true);
     expect(p.released).toBe(340);
-    expect(computeAllocatedTotal([goals[1]], {}, { today: TODAY })).toBe(0);
+    expect(computeAllocatedTotal([goals[1]], {}, { today: TODAY }).total).toBe(0);
   });
 
   it('el sobre gastado retiene solo el saldo, aunque el progreso siga al 100%', () => {
@@ -950,7 +950,7 @@ describe('computeAllocatedTotal', () => {
       { allocated_amount: 1200 },
       { allocated_amount: null },
       {},
-    ])).toBe(2000);
+    ]).total).toBe(2000);
   });
 });
 
@@ -963,9 +963,15 @@ describe('computeBudgetStatus', () => {
 
   it('computes spent vs limit per category, sorted by consumption', () => {
     const out = computeBudgetStatus(rows, { housing: 800, groceries: 300, transport: 100 }, { year: 2026, month: 7 });
-    expect(out[0]).toEqual({ category: 'housing', limit: 800, spent: 640, pct: 80 });
-    expect(out[1]).toEqual({ category: 'groceries', limit: 300, spent: 90, pct: 30 });
-    expect(out[2]).toEqual({ category: 'transport', limit: 100, spent: 0, pct: 0 });
+    expect(out[0]).toEqual({
+      category: 'housing', limit: 800, spent: 640, pct: 80, currency: 'EUR', notConvertible: false, excludedCount: 0,
+    });
+    expect(out[1]).toEqual({
+      category: 'groceries', limit: 300, spent: 90, pct: 30, currency: 'EUR', notConvertible: false, excludedCount: 0,
+    });
+    expect(out[2]).toEqual({
+      category: 'transport', limit: 100, spent: 0, pct: 0, currency: 'EUR', notConvertible: false, excludedCount: 0,
+    });
   });
 
   it('ignores categories without a positive limit', () => {
@@ -1036,7 +1042,7 @@ describe('expensesToCsv', () => {
     ], { year: 2026, labels });
     const lines = csv.split('\n');
     expect(lines[0]).toBe('Fecha;Tipo;Categoría;Importe;Divisa;Notas');
-    expect(lines[1]).toBe('2026-07-15;Gasto;Transporte;-82,09;EUR;"Moto; cuota"');
+    expect(lines[1]).toBe("2026-07-15;Gasto;Transporte;'-82,09;EUR;\"Moto; cuota\"");
     expect(lines[2]).toBe('2026-08-01;Ingreso;Nómina;1400,00;EUR;');
     expect(lines[3]).toBe('');
     expect(lines[4].startsWith('Categoría;Ene;')).toBe(true);
@@ -1053,11 +1059,11 @@ describe('computeTotalSavedBalance', () => {
       entry({ id: 'b', amount: 100.09, entry_date: '2026-07-15' }),
       template({ amount: 999 }),
     ], 3000);
-    expect(total).toBeCloseTo(3729.91, 10);
+    expect(total.balance).toBeCloseTo(3729.91, 10);
   });
 
   it('defaults to plain net without initial balance', () => {
-    expect(computeTotalSavedBalance([entry({ id: 'a', amount: 50 })])).toBe(-50);
+    expect(computeTotalSavedBalance([entry({ id: 'a', amount: 50 })]).balance).toBe(-50);
   });
 
   it('excludes future-dated movements when today is given', () => {
@@ -1066,9 +1072,9 @@ describe('computeTotalSavedBalance', () => {
       entry({ id: 'future', amount: 4899, entry_date: '2026-09-20' }),    // planned, not yet spent
     ];
     // Without today: subtracts everything (the reported bug)
-    expect(computeTotalSavedBalance(entries, 800)).toBe(800 - 100 - 4899);
+    expect(computeTotalSavedBalance(entries, 800).balance).toBe(800 - 100 - 4899);
     // With today: only the realized -100 counts
-    expect(computeTotalSavedBalance(entries, 800, '2026-07-19')).toBe(800 - 100);
+    expect(computeTotalSavedBalance(entries, 800, '2026-07-19').balance).toBe(800 - 100);
   });
 });
 

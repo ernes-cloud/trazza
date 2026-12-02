@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 
 describe('vite.config.js', () => {
   it('cargarlo no sustituye console.warn ni console.error del proceso', async () => {
-    // La plantilla de  traía `console.warn = () => {}` a nivel de módulo.
+    // La plantilla de Hostinger traía `console.warn = () => {}` a nivel de módulo.
     // Como la config se carga DENTRO del proceso que la usa (vite build y el
     // preview() de tools/prerender.mjs), dejaba mudo cualquier console.warn del
     // proceso: los avisos de Vite/Rollup y los AVISO del prerender (revisión 2026-10-18).
@@ -19,7 +19,7 @@ describe('vite.config.js', () => {
   });
 
   it('el logger de la config no se traga los errores de PostCSS (CssSyntaxError)', async () => {
-    // La plantilla de  traía un customLogger que descartaba EN BLOQUE todo
+    // La plantilla de Hostinger traía un customLogger que descartaba EN BLOQUE todo
     // error con "CssSyntaxError: [postcss]": un CSS roto compilaba en silencio.
     const { default: config } = await import('../vite.config.js');
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -93,4 +93,10 @@ describe('vite.config.js — VITE_VALIDATION_SERVER_URL (sin fallback a :4000)',
     expect(requireValidationServerUrl({ VITE_VALIDATION_SERVER_URL: URL })).toBe(URL);
   });
 
+  const itCI = fs.existsSync(path.join(ROOT, '.gitlab-ci.yml')) ? it : it.skip;
+  itCI('el CI la define para el job de smokes (con .gitlab-ci.yml en el repo)', () => {
+    const ci = fs.readFileSync(path.join(ROOT, '.gitlab-ci.yml'), 'utf8');
+    const job = ci.slice(ci.indexOf('e2e-smoke:'), ci.indexOf('pg-migrations:'));
+    expect(job).toMatch(/VITE_VALIDATION_SERVER_URL: /);
+  });
 });

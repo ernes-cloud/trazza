@@ -14,7 +14,6 @@ import { getGroq } from '../lib/groqClient.js';
 import { addLog } from '../lib/logBuffer.js';
 import { TEXT_MODEL } from '../lib/groqModels.js';
 import { narrativeParams, isTruncated } from '../lib/groqNarrative.js';
-import { respondIfAiNotConfigured } from '../lib/aiRouteGate.js';
 
 const MODEL = TEXT_MODEL;
 
@@ -80,7 +79,6 @@ export async function scorePortfolio(req, res) {
   if (typeof score !== 'number' || typeof breakdown !== 'object' || breakdown === null) {
     return res.status(400).json({ error: 'score and breakdown are required' });
   }
-  if (respondIfAiNotConfigured(req, res)) return;
 
   const { diversification, performance, costs, liquidity } = breakdown;
   const income = breakdown.income || { dividendYield: 0 };

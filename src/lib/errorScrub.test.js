@@ -3,7 +3,7 @@ import { scrubUrl, scrubText, fingerprint } from './errorScrub';
 
 describe('scrubUrl — lo que NUNCA debe salir del navegador', () => {
   it('sustituye el token de una cartera compartida por el patrón de ruta', () => {
-    const url = 'https://example.com/share/a65479eb-b317-4cc7-af22-749936df2de1';
+    const url = 'https://trazza.cloud/share/a65479eb-b317-4cc7-af22-749936df2de1';
     expect(scrubUrl(url)).toBe('/share/:token');
     expect(scrubUrl(url)).not.toContain('a65479eb');
   });
@@ -22,7 +22,7 @@ describe('scrubUrl — lo que NUNCA debe salir del navegador', () => {
   });
 
   it('deja intactas las rutas normales', () => {
-    expect(scrubUrl('https://example.com/app/brokers')).toBe('/app/brokers');
+    expect(scrubUrl('https://trazza.cloud/app/brokers')).toBe('/app/brokers');
     expect(scrubUrl('/')).toBe('/');
   });
 

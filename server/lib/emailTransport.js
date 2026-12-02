@@ -19,6 +19,7 @@
  * donde mandaba, en vez de quedarse mudo.
  */
 import nodemailer from 'nodemailer';
+import { supabaseAdmin } from './adminSupabase.js';
 import { addLog } from './logBuffer.js';
 import {
   classifyEmailError,
@@ -26,22 +27,16 @@ import {
   summarizeEmailError,
   MAX_ATTEMPTS,
 } from './emailDelivery.js';
-import { checkDailyQuota, DAILY_NOTIFICATION_EMAIL_LIMIT } from './emailQuota.js';
-import { claimReportSend, countReportSendsForDayPrefix } from './reportSends.js';
-import { getEmailFrom } from './appContact.js';
+import {
+  madridDayStartUtc,
+  checkDailyQuota,
+  DAILY_NOTIFICATION_EMAIL_LIMIT,
+} from './emailQuota.js';
 
 const RESEND_KEY = process.env.RESEND_API_KEY;
 
-export { isEmailConfigured } from './emailConfig.js';
-
-/** 'resend' | 'smtp'. */
+/** 'resend' | 'smtp' — queda registrado en cada fila de `email_sends`. */
 export const EMAIL_PROVIDER = RESEND_KEY ? 'resend' : 'smtp';
-
-function madridDayKey(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(now);
-}
 
 function buildTransport() {
   if (RESEND_KEY) {
@@ -68,7 +63,24 @@ function buildTransport() {
 
 const transporter = buildTransport();
 
-export const EMAIL_FROM = getEmailFrom();
+export const EMAIL_FROM = process.env.EMAIL_FROM || 'Trazza <noreply@trazza.cloud>';
+
+/**
+ * Deja constancia del intento en `email_sends`. Fire-and-forget: el registro
+ * NUNCA puede tumbar un envío que ya salió bien, ni convertir un fallo de
+ * correo en un fallo de la petición.
+ */
+async function recordSend(row) {
+  if (!supabaseAdmin) return;
+  try {
+    const { error } = await supabaseAdmin.from('email_sends').insert(row);
+    // Si la migración no está aplicada (42P01) el correo ya se mandó: se avisa
+    // en el log y se sigue, no se rompe nada.
+    if (error) addLog('warn', 'email', `No se pudo registrar el envío: ${error.message}`, { kind: row.kind });
+  } catch (err) {
+    addLog('warn', 'email', `No se pudo registrar el envío: ${err.message}`, { kind: row.kind });
+  }
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -84,9 +96,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * `checkDailyQuota` interpreta eso como "deja pasar".
  */
 async function countNotificationEmailsToday(userId) {
-  if (!userId) return null;
-  const dayKey = madridDayKey();
-  return countReportSendsForDayPrefix({ userId, kind: 'notification', dayPrefix: dayKey });
+  if (!supabaseAdmin) return null;
+  try {
+    const { count, error } = await supabaseAdmin
+      .from('email_sends')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('kind', 'notification')
+      .eq('status', 'sent')
+      .gte('created_at', madridDayStartUtc().toISOString());
+    if (error) {
+      addLog('warn', 'email', `No se pudo contar el cupo diario: ${error.message}`, { userId });
+      return null;
+    }
+    return count;
+  } catch (err) {
+    addLog('warn', 'email', `No se pudo contar el cupo diario: ${err.message}`, { userId });
+    return null;
+  }
 }
 
 /**
@@ -110,16 +137,11 @@ async function countNotificationEmailsToday(userId) {
  * @param {string} [p.from]
  * @param {string | { name: string, address: string }} [p.replyTo]  objeto si lleva texto del usuario (nodemailer codifica el nombre)
  * @param {string} [p.userId]  obligatorio en 'notification': es lo que aplica el tope diario
- * @param {string} [p.reportPeriodKey]  idempotencia en report_sends (p. ej. id de notificación)
- * @returns {Promise<{ ok: boolean, capped?: boolean, duplicate?: boolean, messageId?: string, error?: string, attempts: number }>}
+ * @returns {Promise<{ ok: boolean, capped?: boolean, messageId?: string, error?: string, attempts: number }>}
  *   `capped: true` NO es un error — es el tope diario. El llamante no debe
  *   tratarlo como una avería ni alertar por ello.
  */
-export async function sendEmail({
-  kind, to, subject, html, text, from, replyTo, userId, reportPeriodKey,
-}) {
-  const dayKey = madridDayKey();
-
+export async function sendEmail({ kind, to, subject, html, text, from, replyTo, userId }) {
   // TOPE DIARIO. Solo para notificaciones: el formulario de contacto no va a
   // un usuario, y la aprobación de beta ocurre una vez en la vida de cada
   // cuenta — toparlas sería bloquear correos que nunca pueden inundar.
@@ -128,15 +150,17 @@ export async function sendEmail({
     const { allowed, remaining } = checkDailyQuota(sentToday);
     if (!allowed) {
       addLog('warn', 'email', `Tope diario alcanzado (${DAILY_NOTIFICATION_EMAIL_LIMIT}/día): no se envía`, { userId, to });
+      await recordSend({
+        kind,
+        recipient: to,
+        user_id: userId,
+        subject: subject?.slice(0, 300) || null,
+        provider: EMAIL_PROVIDER,
+        status: 'capped',
+        attempts: 0,
+        error: `Tope diario de ${DAILY_NOTIFICATION_EMAIL_LIMIT} correos alcanzado`,
+      });
       return { ok: false, capped: true, remaining, attempts: 0 };
-    }
-
-    if (reportPeriodKey) {
-      const periodKey = `${dayKey}:${reportPeriodKey}`;
-      const claim = await claimReportSend({ userId, kind: 'notification', periodKey });
-      if (claim && !claim.claimed) {
-        return { ok: true, duplicate: true, attempts: 0 };
-      }
     }
   }
 
@@ -156,6 +180,16 @@ export async function sendEmail({
     attempts += 1;
     try {
       const info = await transporter.sendMail(mail);
+      await recordSend({
+        kind,
+        recipient: to,
+        user_id: userId || null,
+        subject: subject?.slice(0, 300) || null,
+        provider: EMAIL_PROVIDER,
+        status: 'sent',
+        attempts,
+        message_id: info?.messageId?.slice(0, 200) || null,
+      });
       return { ok: true, messageId: info?.messageId, attempts };
     } catch (err) {
       lastError = err;
@@ -170,6 +204,16 @@ export async function sendEmail({
   }
 
   const summary = summarizeEmailError(lastError);
+  await recordSend({
+    kind,
+    recipient: to,
+    user_id: userId || null,
+    subject: subject?.slice(0, 300) || null,
+    provider: EMAIL_PROVIDER,
+    status: 'failed',
+    attempts,
+    error: summary,
+  });
   return { ok: false, error: summary, attempts };
 }
 

@@ -16,8 +16,6 @@
 
 import { createClient } from '@supabase/supabase-js';
 import ws from 'ws';
-import { getAiLimits } from '../lib/aiQuota.js';
-import { isUserAdmin, parseAdminEmails } from '../lib/adminResolver.js';
 
 // URL is not a secret — fall back to the frontend var so local setups only
 // need to add the service-role key (same fallback as lib/adminSupabase.js).
@@ -45,6 +43,24 @@ function isProduction() {
   return process.env.NODE_ENV === 'production';
 }
 
+// Limits per plan per feature
+export const PLAN_LIMITS = {
+  free: {
+    chat:     { daily: 10, monthly: 50  },
+    analysis: { daily: 3,  monthly: 10  },
+    import:   { daily: 5,  monthly: 20  },
+  },
+  premium: {
+    chat:     { daily: 30, monthly: 200 },
+    analysis: { daily: 10, monthly: 60  },
+    import:   { daily: 15, monthly: 60  },
+  },
+  admin: null, // bypass — unlimited
+};
+
+// Keep for backward-compat imports that reference AI_LIMITS directly
+export const AI_LIMITS = PLAN_LIMITS.free;
+
 /**
  * Returns today's date strings: { today: 'YYYY-MM-DD', month: 'YYYY-MM' }
  */
@@ -58,10 +74,6 @@ function getPeriods() {
  */
 export function withRateLimit(feature) {
   return async (req, res, next) => {
-    if (!['chat', 'analysis', 'import'].includes(feature)) {
-      return res.status(400).json({ error: 'Unsupported AI feature' });
-    }
-
     // Sin service-role: en desarrollo se deja pasar; en producción se CIERRA
     // (antes quedaban las rutas de IA abiertas sin auth ni cuota).
     if (!supabaseAdmin) {
@@ -89,40 +101,39 @@ export function withRateLimit(feature) {
     const userId = user.id;
     const { today, month } = getPeriods();
 
-    let adminByResolver = false;
+    // Read user plan — wrapped in try/catch because Express 4 does NOT auto-catch
+    // async middleware rejections; a throw here would hang the request forever.
+    let plan = 'free';
     try {
-      adminByResolver = await isUserAdmin({
-        env: { ADMIN_EMAILS: process.env.ADMIN_EMAILS },
-        supabaseAdmin,
-        user,
-      });
+      const { data: prefs, error: planErr } = await supabaseAdmin
+        .from('user_preferences')
+        .select('plan')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (planErr) {
+        // Column may not exist yet (migration pending) — degrade to free silently.
+        console.warn('[rateLimiter] plan query failed (migration pending?):', planErr.message);
+      } else {
+        plan = prefs?.plan || 'free';
+      }
     } catch (e) {
-      console.warn('[rateLimiter] admin resolution failed:', e?.name || 'Error');
-      adminByResolver = false;
+      console.warn('[rateLimiter] plan query threw unexpectedly:', e.message);
     }
 
-    const adminEmailsDefined = parseAdminEmails(process.env.ADMIN_EMAILS).length > 0;
-    const aiLimits = getAiLimits(process.env, {
-      email: user.email,
-      isFirstUser: !adminEmailsDefined && adminByResolver,
-    });
-    const limits = aiLimits[feature];
-    const aiEnabled = Boolean(aiLimits.enabled);
-    const adminUnlimited = !Number.isFinite(limits?.daily) || !Number.isFinite(limits?.monthly);
-
     // Admins bypass rate limiting entirely
-    if (adminUnlimited) {
+    if (plan === 'admin') {
       req.userId   = userId;
       req.userPlan = 'admin';
-      req.aiEnabled = true;
       req.incrementUsage = async () => {};
       return next();
     }
 
-    // Read current usage counts — also wrapped to avoid hanging on DB errors.
-    // En producción corre antes del atajo !aiEnabled (fail-closed si ai_usage falla).
+    const planLimits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
+    const limits = planLimits[feature] ?? { daily: 5, monthly: 20 };
+
+    // Read current usage counts — also wrapped to avoid hanging on DB errors
     let dayCount = 0, monthCount = 0;
-    let aiUsageUnavailableInDev = false;
     try {
       const { data: rows, error: dbErr } = await supabaseAdmin
         .from('ai_usage')
@@ -137,33 +148,23 @@ export function withRateLimit(feature) {
           logFailClosedOnce('ai_usage_query', dbErr.message);
           return res.status(503).json({ error: 'service_unavailable' });
         }
-        aiUsageUnavailableInDev = true;
-      } else {
-        dayCount   = rows?.find(r => r.period === today)?.count ?? 0;
-        monthCount = rows?.find(r => r.period === month)?.count ?? 0;
+        // Desarrollo: dejar pasar sin contar (migración pendiente, etc.).
+        req.userId = userId;
+        req.userPlan = plan;
+        req.incrementUsage = async () => {};
+        return next();
       }
+
+      dayCount   = rows?.find(r => r.period === today)?.count ?? 0;
+      monthCount = rows?.find(r => r.period === month)?.count ?? 0;
     } catch (e) {
       console.warn('[rateLimiter] ai_usage query threw:', e.message);
       if (isProduction()) {
         logFailClosedOnce('ai_usage_throw', e.message);
         return res.status(503).json({ error: 'service_unavailable' });
       }
-      aiUsageUnavailableInDev = true;
-    }
-
-    // Let routes return their own post-validation ai_not_configured error.
-    if (!aiEnabled) {
-      req.userId   = userId;
-      req.userPlan = 'user';
-      req.aiEnabled = false;
-      req.incrementUsage = async () => {};
-      return next();
-    }
-
-    if (aiUsageUnavailableInDev) {
       req.userId = userId;
-      req.userPlan = 'user';
-      req.aiEnabled = true;
+      req.userPlan = plan;
       req.incrementUsage = async () => {};
       return next();
     }
@@ -187,8 +188,7 @@ export function withRateLimit(feature) {
 
     // Attach helpers for the route handler
     req.userId   = userId;
-    req.userPlan = 'user';
-    req.aiEnabled = true;
+    req.userPlan = plan;
 
     // Call this after a successful AI response to atomically increment both counters.
     req.incrementUsage = async () => {

@@ -13,16 +13,11 @@
 /**
  * Bank-statement import in the expenses screen (BBVA .xlsx / Revolut .csv).
  *
- * INCOMPLETE — see the "Import de extractos bancarios" section in CLAUDE.md.
- * Blocking gaps before this can be turned on:
- *   1. Migration 20260801_expense_bank_import.sql is NOT applied in Supabase —
- *      the insert fails without `import_key` / `merchant` / `source`.
- *   2. No AI categorization: ~62% of a real statement lands in "Otros".
- *   3. No cross-account transfer matching (BBVA ↔ Revolut), so a transfer
- *      between the user's own banks is only caught when the counterparty name
- *      matches, not by amount+date.
+ * Encendido (2026-11): único interruptor de UI; el resto del flujo vive en
+ * `services/expenses/` y `docs de desarrollo`. Limitaciones conocidas
+ * (categorización sin IA, cruce entre cuentas parcial) siguen documentadas ahí.
  */
-export const BANK_IMPORT_ENABLED = false;
+export const BANK_IMPORT_ENABLED = true;
 
 /**
  * Puerta de la beta PRIVADA (`ProtectedRoute` → `BetaPending`).

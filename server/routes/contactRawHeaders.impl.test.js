@@ -12,8 +12,8 @@ async function renderRawContactMessage(payload) {
   });
 
   const info = await transport.sendMail({
-    from: '"Trazza Contact" <hola@example.com>',
-    to: 'hola@example.com',
+    from: '"Trazza Contact" <hola@trazza.cloud>',
+    to: 'hola@trazza.cloud',
     ...buildContactEmail(form),
   });
   return info.message.toString('utf8');
@@ -30,30 +30,30 @@ function oneHeader(raw, name) {
 describe('contactForm raw headers (m-6)', () => {
   it('CRLF/Bcc payload does not inject Bcc and keeps Subject/Reply-To single-line', async () => {
     const raw = await renderRawContactMessage({
-      name: 'Ana\r\nBcc: victim@example.com',
-      email: 'ana@example.com',
+      name: 'Ana\r\nBcc: victim@evil.example',
+      email: 'ana@example.test',
       message: 'hola',
     });
 
     const subject = oneHeader(raw, 'Subject');
     const replyTo = oneHeader(raw, 'Reply-To');
     expect(raw).not.toMatch(/\r?\nBcc:/i);
-    expect(subject).toContain('[Trazza Contact] Message from Ana Bcc: victim@example.com');
-    expect(replyTo).toContain('<ana@example.com>');
+    expect(subject).toContain('[Trazza Contact] Message from Ana Bcc: victim@evil.example');
+    expect(replyTo).toContain('<ana@example.test>');
   });
 
   it('quotes payload keeps display name safely quoted/encoded in Reply-To', async () => {
     const raw = await renderRawContactMessage({
-      name: 'Ana "Boss" <admin@example.com>',
-      email: 'ana@example.com',
+      name: 'Ana "Boss" <admin@evil.example>',
+      email: 'ana@example.test',
       message: 'hola',
     });
 
     const replyTo = oneHeader(raw, 'Reply-To');
-    expect(replyTo).toContain('<ana@example.com>');
+    expect(replyTo).toContain('<ana@example.test>');
     expect(replyTo).not.toMatch(/\r?\n/);
     expect(
-      replyTo.includes('"Ana \\"Boss\\" <admin@example.com>"')
+      replyTo.includes('"Ana \\"Boss\\" <admin@evil.example>"')
       || replyTo.includes('=?UTF-8?'),
     ).toBe(true);
   });

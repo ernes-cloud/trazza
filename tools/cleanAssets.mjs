@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Limpieza de /srv/www/example.com/assets/ (SERVIDOR.md, plan de despliegue).
+ * Limpieza del directorio de assets del webroot (plan de despliegue).
  *
  * c0 publica los chunks nuevos SIN --delete (una pestaña abierta antes del
  * despliegue sigue pidiendo los viejos), así que assets/ crece en cada despliegue.

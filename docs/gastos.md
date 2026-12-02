@@ -15,4 +15,4 @@ Recurring-end notification cron (optional env):
 - `EXPENSES_RECURRING_END_INTERVAL_MS` (interval in milliseconds)
 
 This is export-only documentation. It does not include
-`docs/claude/expenses.md` from the product repo.
+`docs de desarrollo` from the product repo.

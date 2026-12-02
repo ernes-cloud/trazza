@@ -23,8 +23,7 @@ CREATE INDEX IF NOT EXISTS corporate_actions_asset_date
 -- All authenticated users can read (public reference data)
 ALTER TABLE corporate_actions ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "corporate_actions_read" ON corporate_actions;
-CREATE POLICY "corporate_actions_read"
+CREATE POLICY IF NOT EXISTS "corporate_actions_read"
   ON corporate_actions FOR SELECT TO authenticated USING (true);
 
 -- Only service_role (backend) inserts corporate actions

@@ -15,7 +15,7 @@ export default function BrokerGuidesPage() {
 
   return (
     <div className="min-h-screen antialiased" style={{ ...PAPER_GRID, color: TEXT }}>
-      <SeoHead path={GUIDES_INDEX_PATH} title={t('guides.index.title')} description={t('guides.index.meta')} lang={i18n.language} />
+      <SeoHead path={GUIDES_INDEX_PATH} title={t('guides.index.title')} description={t('guides.index.meta')} lang={i18n.language} schema="guides_index" />
       <PublicHeader backLabel={t('guides.common.back_home')} />
 
       <section className="max-w-5xl mx-auto px-6 pt-14 md:pt-20 pb-10">

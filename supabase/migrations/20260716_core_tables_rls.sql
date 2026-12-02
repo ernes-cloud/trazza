@@ -13,11 +13,10 @@
 --
 -- Ownership model (must match adjust_position_quantity in
 -- 20260610_atomic_rpcs_assets_rls.sql):
---   brokers / portfolios / user_preferences / notifications / imported_data
---                                  → direct user_id column
---   positions                     → owning broker AND owning portfolio (each
---                                   non-null ref must belong to auth.uid())
---   transactions                  → via their position (same AND rule on p)
+--   brokers / portfolios / user_preferences / notifications / imported_data /
+--   daily_snapshots / cash_flows  → direct user_id column
+--   positions                     → via owning broker OR owning portfolio
+--   transactions                  → via their position
 
 -- ── 0. Drop every existing policy on the affected tables ────────────────────
 DO $$
@@ -28,7 +27,8 @@ BEGIN
     WHERE schemaname = 'public'
       AND tablename IN (
         'brokers', 'portfolios', 'positions', 'transactions',
-        'user_preferences', 'notifications', 'imported_data'
+        'user_preferences', 'notifications', 'imported_data',
+        'daily_snapshots', 'cash_flows'
       )
   LOOP
     EXECUTE format('DROP POLICY %I ON public.%I', pol.policyname, pol.tablename);
@@ -36,16 +36,22 @@ BEGIN
 END $$;
 
 -- ── 1. Tables with a direct user_id column ───────────────────────────────────
--- Core tables are expected to exist once the baseline schema is loaded.
+-- Applied dynamically: some documented tables (daily_snapshots, cash_flows) may
+-- not exist in a given environment — they are skipped with a NOTICE instead of
+-- aborting the whole migration (42P01).
 DO $$
 DECLARE
   tbl TEXT;
 BEGIN
   FOREACH tbl IN ARRAY ARRAY[
     'brokers', 'portfolios', 'user_preferences', 'notifications',
-    'imported_data'
+    'imported_data', 'daily_snapshots', 'cash_flows'
   ]
   LOOP
+    IF to_regclass('public.' || tbl) IS NULL THEN
+      RAISE NOTICE 'Table public.% does not exist — skipped', tbl;
+      CONTINUE;
+    END IF;
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tbl);
     EXECUTE format(
       'CREATE POLICY %I ON public.%I FOR ALL TO authenticated
@@ -55,30 +61,22 @@ BEGIN
   END LOOP;
 END $$;
 
--- ── 2. positions — broker AND portfolio (NULL-aware per ref) ─────────────────
+-- ── 2. positions — owned via broker OR portfolio ─────────────────────────────
 ALTER TABLE public.positions ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "positions_own_user"
   ON public.positions FOR ALL TO authenticated
   USING (
-    (broker_id IS NULL OR EXISTS (
-      SELECT 1 FROM public.brokers b
-      WHERE b.id = positions.broker_id AND b.user_id = (SELECT auth.uid())
-    ))
-    AND (portfolio_id IS NULL OR EXISTS (
-      SELECT 1 FROM public.portfolios pf
-      WHERE pf.id = positions.portfolio_id AND pf.user_id = (SELECT auth.uid())
-    ))
+    EXISTS (SELECT 1 FROM public.brokers b
+            WHERE b.id = positions.broker_id AND b.user_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.portfolios pf
+               WHERE pf.id = positions.portfolio_id AND pf.user_id = auth.uid())
   )
   WITH CHECK (
-    (broker_id IS NULL OR EXISTS (
-      SELECT 1 FROM public.brokers b
-      WHERE b.id = positions.broker_id AND b.user_id = (SELECT auth.uid())
-    ))
-    AND (portfolio_id IS NULL OR EXISTS (
-      SELECT 1 FROM public.portfolios pf
-      WHERE pf.id = positions.portfolio_id AND pf.user_id = (SELECT auth.uid())
-    ))
+    EXISTS (SELECT 1 FROM public.brokers b
+            WHERE b.id = positions.broker_id AND b.user_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.portfolios pf
+               WHERE pf.id = positions.portfolio_id AND pf.user_id = auth.uid())
   );
 
 -- ── 3. transactions — owned via their position ───────────────────────────────
@@ -90,27 +88,23 @@ CREATE POLICY "transactions_own_user"
     EXISTS (
       SELECT 1 FROM public.positions p
       WHERE p.id = transactions.position_id
-        AND (p.broker_id IS NULL OR EXISTS (
-          SELECT 1 FROM public.brokers b
-          WHERE b.id = p.broker_id AND b.user_id = (SELECT auth.uid())
-        ))
-        AND (p.portfolio_id IS NULL OR EXISTS (
-          SELECT 1 FROM public.portfolios pf
-          WHERE pf.id = p.portfolio_id AND pf.user_id = (SELECT auth.uid())
-        ))
+        AND (
+          EXISTS (SELECT 1 FROM public.brokers b
+                  WHERE b.id = p.broker_id AND b.user_id = auth.uid())
+          OR EXISTS (SELECT 1 FROM public.portfolios pf
+                     WHERE pf.id = p.portfolio_id AND pf.user_id = auth.uid())
+        )
     )
   )
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.positions p
       WHERE p.id = transactions.position_id
-        AND (p.broker_id IS NULL OR EXISTS (
-          SELECT 1 FROM public.brokers b
-          WHERE b.id = p.broker_id AND b.user_id = (SELECT auth.uid())
-        ))
-        AND (p.portfolio_id IS NULL OR EXISTS (
-          SELECT 1 FROM public.portfolios pf
-          WHERE pf.id = p.portfolio_id AND pf.user_id = (SELECT auth.uid())
-        ))
+        AND (
+          EXISTS (SELECT 1 FROM public.brokers b
+                  WHERE b.id = p.broker_id AND b.user_id = auth.uid())
+          OR EXISTS (SELECT 1 FROM public.portfolios pf
+                     WHERE pf.id = p.portfolio_id AND pf.user_id = auth.uid())
+        )
     )
   );

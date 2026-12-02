@@ -2,13 +2,24 @@ import { createContext, useContext, useEffect, useState, useCallback, useMemo } 
 
 import { realSupabase } from '@/lib/customSupabaseClient';
 import { applyDemoPersona } from '@/lib/mockSupabaseClient';
-import { DEMO_USER_IDS, isDemoCredentialLogin, getDemoCredentials } from '@/lib/demoAuth';
 import { useToast } from '@/components/ui/use-toast';
 import i18n from '@/i18n';
+import { currentSignupSource, stashSignupSource, takeStashedSignupSource } from '@/lib/signupSource';
 
 const AuthContext = createContext(undefined);
 
-const DEMO_PUBLIC_EMAIL = 'demo@example.com';
+// Una cuenta creada hace menos de esto, al volver de Google, es un registro.
+const NEW_ACCOUNT_WINDOW_MS = 30 * 60 * 1000;
+
+/**
+ * Cuenta de demostración para el tutorial en vídeo. NO existe en Supabase: al
+ * introducirla se entra en modo demo con el dataset "gilberto", así que se
+ * puede grabar el inicio de sesión sin crear un usuario real ni exponer datos.
+ * Al ser pública a propósito, no da acceso a nada: todo es local y en memoria.
+ */
+const DEMO_ACCOUNT = { email: 'gilberto@trazza.demo', password: 'Cacahuetes2026!' };
+const isDemoAccount = (email, password) =>
+  String(email || '').trim().toLowerCase() === DEMO_ACCOUNT.email && password === DEMO_ACCOUNT.password;
 
 export const SupabaseAuthProvider = ({ children }) => {
   const { toast } = useToast();
@@ -24,7 +35,7 @@ export const SupabaseAuthProvider = ({ children }) => {
     // If a real authenticated user arrives while the demo flag is still set
     // (e.g. the user used demo mode earlier and the localStorage persisted),
     // clear the flag so the Supabase Proxy routes to the real client.
-    if (nextUser && !DEMO_USER_IDS.has(nextUser.id)) {
+    if (nextUser && nextUser.id !== 'demo-user-id') {
       localStorage.removeItem('trazza_demo_mode');
       setIsDemoMode(false);
     }
@@ -66,8 +77,22 @@ export const SupabaseAuthProvider = ({ children }) => {
     return () => subscription.unsubscribe();
   }, [handleSession]);
 
+  // Alta con Google: al volver, si la cuenta es NUEVA y aún no tiene origen,
+  // se le guarda el que se aparcó antes de salir. Si ya existía, el dato se
+  // descarta (es un inicio de sesión, no un registro). Nunca bloquea nada.
+  useEffect(() => {
+    if (!user || user.id === 'demo-user-id' || !realSupabase) return;
+    const stashed = takeStashedSignupSource();
+    if (!stashed || user.user_metadata?.signup_source) return;
+    const ageMs = Date.now() - new Date(user.created_at).getTime();
+    if (!(ageMs >= 0 && ageMs < NEW_ACCOUNT_WINDOW_MS)) return;
+    realSupabase.auth.updateUser({ data: { signup_source: stashed } }).catch(() => {});
+  }, [user]);
+
   const signUp = useCallback(async (email, password, options) => {
     if (!realSupabase) return { error: { message: i18n.t('auth.supabase_not_configured') } };
+    // Origen del registro (qué página y qué web lo trajeron): viaja en los
+    // metadatos de la cuenta. Ver lib/signupSource.js.
     const { error } = await realSupabase.auth.signUp({
       email,
       password,
@@ -79,6 +104,7 @@ export const SupabaseAuthProvider = ({ children }) => {
         data: {
           ...(options?.data || {}),
           lang: String(i18n.language || 'es').startsWith('en') ? 'en' : 'es',
+          signup_source: currentSignupSource(i18n.language),
         },
       },
     });
@@ -96,6 +122,9 @@ export const SupabaseAuthProvider = ({ children }) => {
 
   const signInWithGoogle = useCallback(async () => {
     if (!realSupabase) { toast({ variant: 'destructive', title: i18n.t('auth.toast_no_credentials_title'), description: i18n.t('auth.toast_no_credentials_desc') }); return { error: true }; }
+    // La ida a Google borra la memoria de la SPA: el origen se aparca en la
+    // pestaña y se recoge al volver (efecto de arriba).
+    stashSignupSource(i18n.language);
     const { error } = await realSupabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/app` },
@@ -113,13 +142,15 @@ export const SupabaseAuthProvider = ({ children }) => {
   }, []);
 
   const signIn = useCallback(async (email, password) => {
-    if (isDemoCredentialLogin(email, password)) {
-      const cred = getDemoCredentials();
+    // Cuenta de guion para el tutorial en vídeo: entra en modo demo con el
+    // dataset de Gilberto. Se intercepta ANTES de llamar a Supabase para que
+    // el login se pueda grabar sin crear un usuario real en producción.
+    if (isDemoAccount(email, password)) {
       setLoading(true);
-      applyDemoPersona('demoSample');
+      applyDemoPersona('gilberto');
       localStorage.setItem('trazza_demo_mode', 'true');
       setIsDemoMode(true);
-      const demoSession = { user: { id: 'demo-sample-user-id', email: cred?.email || 'demoSample@example.com' } };
+      const demoSession = { user: { id: 'gilberto-user-id', email: DEMO_ACCOUNT.email } };
       setSession(demoSession);
       setUser(demoSession.user);
       setLoading(false);
@@ -160,8 +191,8 @@ export const SupabaseAuthProvider = ({ children }) => {
     // también la bienvenida (lib/welcomeSetup).
     const demoSession = {
       user: freshAccount
-        ? { id: 'demo-user-id', email: DEMO_PUBLIC_EMAIL, created_at: new Date().toISOString(), user_metadata: { demo_fresh_account: true } }
-        : { id: 'demo-user-id', email: DEMO_PUBLIC_EMAIL },
+        ? { id: 'demo-user-id', email: 'demo@trazza.app', created_at: new Date().toISOString(), user_metadata: { demo_fresh_account: true } }
+        : { id: 'demo-user-id', email: 'demo@trazza.app' },
     };
     setSession(demoSession);
     setUser(demoSession.user);

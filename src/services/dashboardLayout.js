@@ -26,19 +26,15 @@ export const DASHBOARD_WIDGETS = [
 ];
 
 /**
- * Interruptor ÚNICO de los widgets de Gastos EN EL DASHBOARD (2026-09-10).
+ * Interruptor ÚNICO de los widgets de Gastos EN EL DASHBOARD.
  *
- * Apagado por decisión del owner: la pantalla principal es la cartera y los
- * widgets de gastos la llenaban de otra cosa. La PANTALLA `/app/gastos` no se
- * ve afectada — sigue colgando de `expenses_enabled` y de
- * `isExpensesFeatureAllowed` (opt-in universal: cualquier email no vacío).
- *
- * Se conservan el registry de abajo y sus componentes porque volver a
- * encenderlos es poner esto a `true`: el layout resuelto ya está probado en
- * las DOS direcciones (`dashboardLayout.test.js`, "expenses on/off"), y un
- * orden guardado que aún mencione los `exp_*` se autolimpia al resolverse.
+ * Encendido (2026-11): los `EXPENSES_WIDGETS` entran en el registry cuando el
+ * usuario tiene la feature activa (`expenses_enabled` + `expensesAccess`).
+ * La pantalla `/app/gastos` no depende de este flag. Layout probado en ambas
+ * direcciones en `dashboardLayout.test.js`; órdenes guardados con `exp_*` se
+ * autolimpian al resolverse si el flag o el opt-in los apagan.
  */
-export const DASHBOARD_EXPENSE_WIDGETS_ENABLED = false;
+export const DASHBOARD_EXPENSE_WIDGETS_ENABLED = true;
 
 /**
  * Extra widgets appended ONLY when the user has the expenses/savings feature on.

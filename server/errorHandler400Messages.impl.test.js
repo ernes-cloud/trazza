@@ -43,7 +43,7 @@ describe('errorHandler 400 contract over HTTP (I-1)', () => {
 
   it('truncated gzip body returns generic 400 without leaking zlib details', async () => {
     const app = createApp();
-    const full = gzipSync(Buffer.from('{"name":"Ana","email":"ana@example.com","message":"hola"}'));
+    const full = gzipSync(Buffer.from('{"name":"Ana","email":"ana@example.test","message":"hola"}'));
     const truncated = full.subarray(0, Math.max(1, full.length - 6));
     const res = await request(app)
       .post('/api/contact')

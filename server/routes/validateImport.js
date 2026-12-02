@@ -35,7 +35,6 @@ import { getGroq } from '../lib/groqClient.js';
 import { addLog }  from '../lib/logBuffer.js';
 import { SYSTEM_PROMPT, buildUserMessage } from '../prompts/csvValidation.js';
 import { TEXT_MODEL } from '../lib/groqModels.js';
-import { respondIfAiNotConfigured } from '../lib/aiRouteGate.js';
 
 
 const ALLOWED_BROKERS = ['degiro', 'ibkr', 'binance', 'myinvestor'];
@@ -57,7 +56,6 @@ export async function validateImport(req, res) {
   if (!hasRows) {
     return res.status(400).json({ error: 'No rows provided for validation' });
   }
-  if (respondIfAiNotConfigured(req, res)) return;
 
   // Cap to avoid sending too much data and hitting token limits
   const rowsToSend = problematicRows.slice(0, MAX_PROBLEMATIC_ROWS);

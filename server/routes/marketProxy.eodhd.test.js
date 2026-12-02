@@ -111,15 +111,14 @@ describe('eodhdSecure: la autenticacion va antes que la key', () => {
     expect(opts.path).toContain(`api_token=${PLATFORM_KEY}`);
   });
 
-  it('falla cerrado con 503 eodhd_not_configured si el usuario esta verificado pero no hay ninguna key', async () => {
+  it('falla cerrado con 403 si el usuario esta verificado pero no hay ninguna key', async () => {
     delete process.env.EODHD_PLATFORM_KEY;   // y supabaseAdmin esta mockeado a null
     const res = mockRes();
     requireUserMock.mockResolvedValue({ id: 'user-1' });
 
     await eodhdSecure(req({ authorization: 'Bearer token-bueno' }), res);
 
-    expect(res.statusCode).toBe(503);
-    expect(res.body).toEqual({ error: 'eodhd_not_configured' });
+    expect(res.statusCode).toBe(403);
     expect(httpsGet).not.toHaveBeenCalled();
   });
 });

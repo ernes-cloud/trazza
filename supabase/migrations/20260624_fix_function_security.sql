@@ -8,7 +8,6 @@
 --    (authenticated users DO call this via RPC to update market prices)
 
 -- ── 1. increment_ai_usage ────────────────────────────────────────────────────
--- grant-exempt: service_role
 CREATE OR REPLACE FUNCTION public.increment_ai_usage(
   p_user_id uuid,
   p_feature  text,
@@ -33,8 +32,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.increment_ai_usage(uuid, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.increment_ai_usage(uuid, text, text) TO service_role;
+REVOKE EXECUTE ON FUNCTION public.increment_ai_usage(uuid, text, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.increment_ai_usage(uuid, text, text) FROM authenticated;
 
 -- ── 2. handle_new_user_beta ──────────────────────────────────────────────────
 -- Trigger function: fires on auth.users INSERT. Never a REST API endpoint.

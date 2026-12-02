@@ -105,8 +105,8 @@ describe('prerenderBootMode (qué hace main.jsx con #root)', () => {
 
 describe('rutas a prerenderizar', () => {
   it('salen del sitemap (rutas relativas, en orden) y la portada va la última', () => {
-    const xml = '<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/blog</loc></url><url><loc>https://example.com/blog/twr</loc></url></urlset>';
-    expect(routesFromSitemap(xml, 'https://example.com')).toEqual(['/blog', '/blog/twr', '/']);
+    const xml = '<urlset><url><loc>https://trazza.cloud/</loc></url><url><loc>https://trazza.cloud/blog</loc></url><url><loc>https://trazza.cloud/blog/twr</loc></url></urlset>';
+    expect(routesFromSitemap(xml, 'https://trazza.cloud')).toEqual(['/blog', '/blog/twr', '/']);
   });
 
   it('el blog depende de Supabase al compilar; el resto, no', () => {

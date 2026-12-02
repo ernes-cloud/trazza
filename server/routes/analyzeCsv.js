@@ -28,7 +28,6 @@ import { groqJsonCall } from '../lib/groqJson.js';
 import { buildCsvChunks, sanitiseCsvRow, csvRowHash } from '../lib/csvAiPipeline.js';
 import { TEXT_MODEL, TEXT_FALLBACK_MODEL } from '../lib/groqModels.js';
 import { aiErrorBody, AI_OVERLOADED, AI_UNAVAILABLE } from '../lib/aiErrors.js';
-import { respondIfAiNotConfigured } from '../lib/aiRouteGate.js';
 
 const MODEL          = TEXT_MODEL;
 const FALLBACK_MODEL = TEXT_FALLBACK_MODEL;
@@ -75,7 +74,6 @@ export async function analyzeCsv(req, res) {
   if (!csvText || typeof csvText !== 'string' || csvText.trim().length < 10) {
     return res.status(400).json({ error: 'csvText is required and must be a non-empty string' });
   }
-  if (respondIfAiNotConfigured(req, res)) return;
 
   const { chunks, truncated, totalRows, analyzedRows } = buildCsvChunks(csvText.trim());
 

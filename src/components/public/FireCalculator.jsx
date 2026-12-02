@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { parseAmountInput } from '@/lib/parseAmountInput';
+import { parseAmountInput } from '@/services/expenseService';
 import { computeFire } from '@/services/publicTools/fireCalculator';
 import { TOOL_COLORS } from './PublicToolShell';
 import { NumberField, ResultRow, HeroNumber, makeMoney } from './toolUi';

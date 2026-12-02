@@ -134,7 +134,7 @@ export async function eodhdSecure(req, res) {
   try {
     const apiKey = await resolveEodhdKey(user);
     if (!apiKey) {
-      return res.status(503).json({ error: 'eodhd_not_configured' });
+      return res.status(403).json({ error: 'API key not configured. Add it in Settings.' });
     }
     const suffix = req.originalUrl.replace(/^\/api\/eodhd-secure/, '') || '/';
     const sep = suffix.includes('?') ? '&' : '?';

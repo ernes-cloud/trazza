@@ -46,20 +46,62 @@ const INCOME_RULES = [
  * (28 rows of one real statement hung on exactly this). Every pattern above is
  * therefore written accent-free on purpose.
  */
-const normalizeForMatch = (s) => String(s ?? '')
-  .normalize('NFD')
-  .replace(/[̀-ͯ]/g, '')
-  .replace(/\s+/g, ' ')
-  .trim();
+export function normalizeMerchantText(s) {
+  return String(s ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * User rule match — literal substring / equality on normalized text; never RegExp.
+ */
+export function matchUserRule(rule, merchant, extra = '') {
+  if (!rule?.pattern) return false;
+  const haystack = normalizeMerchantText(`${merchant ?? ''} ${extra ?? ''}`);
+  const pattern = normalizeMerchantText(rule.pattern);
+  if (!haystack || !pattern) return false;
+  if (rule.match_type === 'exact') return haystack === pattern;
+  return haystack.includes(pattern);
+}
+
+function compareUserRules(a, b) {
+  const aExact = a.match_type === 'exact' ? 0 : 1;
+  const bExact = b.match_type === 'exact' ? 0 : 1;
+  if (aExact !== bExact) return aExact - bExact;
+  const lenDiff = (b.pattern?.length ?? 0) - (a.pattern?.length ?? 0);
+  if (lenDiff !== 0) return lenDiff;
+  const ua = Date.parse(a.updated_at || a.created_at || 0);
+  const ub = Date.parse(b.updated_at || b.created_at || 0);
+  if (ua !== ub) return ub - ua;
+  const ca = Date.parse(a.created_at || 0);
+  const cb = Date.parse(b.created_at || 0);
+  return cb - ca;
+}
+
+function pickUserCategory(merchant, intent, extra, userRules = []) {
+  const matches = userRules
+    .filter((r) => r.active === true && r.entry_type === intent)
+    .filter((r) => matchUserRule(r, merchant, extra));
+  if (!matches.length) return null;
+  matches.sort(compareUserRules);
+  return matches[0].category;
+}
 
 /**
  * @param {string|null} merchant   resolved merchant/counterparty
  * @param {'expense'|'income'} intent
  * @param {string} [extra]         additional text to match (concept/detail)
+ * @param {object[]} [userRules]   persisted merchant_rules rows (P1-1b)
  * @returns {string|null} category slug, or null when no rule is confident
  */
-export function categorizeMerchant(merchant, intent, extra = '') {
-  const haystack = normalizeForMatch(`${merchant ?? ''} ${extra ?? ''}`);
+export function categorizeMerchant(merchant, intent, extra = '', userRules = []) {
+  const userCat = pickUserCategory(merchant, intent, extra, userRules);
+  if (userCat) return userCat;
+
+  const haystack = normalizeMerchantText(`${merchant ?? ''} ${extra ?? ''}`);
   if (!haystack) return null;
   const rules = intent === 'income' ? INCOME_RULES : EXPENSE_RULES;
   for (const [pattern, category] of rules) {
@@ -76,13 +118,13 @@ export function categorizeMerchant(merchant, intent, extra = '') {
  *
  * @returns {string[]} sorted, unique, non-empty
  */
-export function collectUncategorizedMerchants(classified = []) {
+export function collectUncategorizedMerchants(classified = [], userRules = []) {
   const pending = new Set();
   for (const { movement, intent } of classified) {
     if (intent === 'ignore') continue;
     const merchant = (movement?.merchant || '').trim();
     if (!merchant) continue;
-    if (categorizeMerchant(merchant, intent, movement?.detail)) continue;
+    if (categorizeMerchant(merchant, intent, movement?.detail, userRules)) continue;
     pending.add(merchant);
   }
   return [...pending].sort();

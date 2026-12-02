@@ -2,7 +2,7 @@ import * as demoData from './demoData';
 
 /**
  * Datasets del modo demo. `default` es la demo pública de "Explorar demo";
- * `demoSample` es la cuenta del tutorial en vídeo (nómina 1.800 € y una cartera
+ * `gilberto` es la cuenta del tutorial en vídeo (nómina 1.800 € y una cartera
  * montada para explicar el rebalanceo). Son dos mundos separados: cambiar uno
  * no toca al otro.
  */
@@ -19,19 +19,21 @@ const PERSONAS = {
     expense_entries: demoData.DEMO_EXPENSE_ENTRIES || [],
     savings_goals: demoData.DEMO_SAVINGS_GOALS || [],
     expense_projects: demoData.DEMO_EXPENSE_PROJECTS || [],
+    merchant_rules: [],
   }),
-  demoSample: () => ({
-    brokers: demoData.DEMO_SAMPLE_BROKERS,
-    positions: demoData.DEMO_SAMPLE_POSITIONS,
-    assets: demoData.DEMO_SAMPLE_ASSETS,
-    transactions: demoData.DEMO_SAMPLE_TRANSACTIONS,
-    portfolios: demoData.DEMO_SAMPLE_PORTFOLIOS,
-    user_preferences: [demoData.DEMO_SAMPLE_PREFERENCES],
-    watchlists: demoData.DEMO_SAMPLE_WATCHLISTS || [],
-    watchlist_items: demoData.DEMO_SAMPLE_WATCHLIST_ITEMS || [],
-    expense_entries: demoData.DEMO_SAMPLE_EXPENSE_ENTRIES || [],
-    savings_goals: demoData.DEMO_SAMPLE_SAVINGS_GOALS || [],
+  gilberto: () => ({
+    brokers: demoData.GILBERTO_BROKERS,
+    positions: demoData.GILBERTO_POSITIONS,
+    assets: demoData.GILBERTO_ASSETS,
+    transactions: demoData.GILBERTO_TRANSACTIONS,
+    portfolios: demoData.GILBERTO_PORTFOLIOS,
+    user_preferences: [demoData.GILBERTO_PREFERENCES],
+    watchlists: demoData.GILBERTO_WATCHLISTS || [],
+    watchlist_items: demoData.GILBERTO_WATCHLIST_ITEMS || [],
+    expense_entries: demoData.GILBERTO_EXPENSE_ENTRIES || [],
+    savings_goals: demoData.GILBERTO_SAVINGS_GOALS || [],
     expense_projects: [],
+    merchant_rules: [],
   }),
   // Cuenta recién creada: sin brokers, sin posiciones y sin preferencias. La
   // usa el smoke E2E del onboarding (e2e/onboarding.smoke.mjs) para recorrer
@@ -40,6 +42,7 @@ const PERSONAS = {
     brokers: [], positions: [], assets: [], transactions: [], portfolios: [],
     user_preferences: [], watchlists: [], watchlist_items: [],
     expense_entries: [], savings_goals: [], expense_projects: [],
+    merchant_rules: [],
   }),
 };
 
@@ -81,7 +84,7 @@ export function applyDemoPersona(persona = readPersona()) {
 }
 
 /** Usuario que corresponde a la persona cargada (solo se usa si no hay credenciales reales). */
-const currentDemoUser = () => (readPersona() === 'demoSample' ? demoData.DEMO_SAMPLE_USER : demoData.DEMO_USER);
+const currentDemoUser = () => (readPersona() === 'gilberto' ? demoData.GILBERTO_USER : demoData.DEMO_USER);
 
 applyDemoPersona();
 

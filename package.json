@@ -1,9 +1,8 @@
 {
   "name": "web-app",
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
-  "private": true,
   "engines": {
     "node": ">=22"
   },
@@ -12,9 +11,8 @@
     "prebuild": "node tools/generate-llms.js || exit 0",
     "build": "vite build",
     "postbuild": "node tools/generate-seo.js && node tools/prerender.mjs && node tools/checkInlineStyles.mjs && node tools/checkRawKeys.js",
-    "build:deploy": "node tools/buildDeploy.mjs",
     "preview": "vite preview --host :: --port 3000",
-    "lint": "eslint src server plugins tools --quiet",
+    "lint": "eslint src server api plugins tools --quiet",
     "test": "vitest run",
     "test:pg": "node tools/run-pg-tests.mjs",
     "test:watch": "vitest",
@@ -36,6 +34,7 @@
     "@radix-ui/react-slot": "^1.1.1",
     "@radix-ui/react-tabs": "^1.1.2",
     "@radix-ui/react-toast": "^1.2.4",
+    "@sentry/react": "^11.0.0",
     "@supabase/supabase-js": "2.30.0",
     "@tanstack/react-query": "^5.100.1",
     "class-variance-authority": "^0.7.1",
@@ -59,6 +58,7 @@
     "@babel/parser": "^7.26.3",
     "@babel/traverse": "^7.26.4",
     "@babel/types": "^7.26.3",
+    "@sentry/vite-plugin": "^5.4.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^20.17.10",
     "@types/react": "^18.3.18",
@@ -75,5 +75,6 @@
     "terser": "^5.37.0",
     "vite": "^4.4.5",
     "vitest": "^2.1.9"
-  }
+  },
+  "repository": "https://github.com/ernes-cloud/trazza"
 }

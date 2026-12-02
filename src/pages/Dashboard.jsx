@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { Helmet } from 'react-helmet';
 import {
-  DollarSign, TrendingUp, TrendingDown, Loader2, Filter, RefreshCw, Share2, LayoutGrid, ChevronDown, Check, Plus
+  DollarSign, TrendingUp, TrendingDown, Loader2, Filter, RefreshCw, Share2, LayoutGrid, ChevronDown, Check, PiggyBank, Plus
 } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useSupabaseAuth } from '@/contexts/SupabaseAuthContext';
@@ -14,17 +14,19 @@ import { useToast } from '@/components/ui/use-toast';
 import PortfolioTreemap from '@/components/PortfolioTreemap';
 import ExpandableWidget, { ExpandAware } from '@/components/ExpandableWidget';
 import DashboardCustomizer from '@/components/dashboard/DashboardCustomizer';
+import DashboardExpenseWidgets from '@/components/dashboard/DashboardExpenseWidgets';
+import DashboardExpenseSummary from '@/components/dashboard/DashboardExpenseSummary';
+import ExpenseEntryDialog from '@/components/expenses/ExpenseEntryDialog';
+import { isTemplate, buildEntryRow } from '@/services/expenseService';
 import {
-  resolveDashboardLayout, serializeLayout, DASHBOARD_WIDGETS,
+  resolveDashboardLayout, serializeLayout, DASHBOARD_WIDGETS, EXPENSES_WIDGETS,
   DASHBOARD_EXPENSE_WIDGETS_ENABLED,
   resolvePairs, applyPairAdjacency, computeRenderGroups, DEFAULT_DASHBOARD_ORDER, layoutForEmptyPortfolio,
 } from '@/services/dashboardLayout';
-import { useExpensesFeature } from '@/contexts/ExpensesFeatureContext';
-import { fetchDashboardExpenseRows } from '@/services/expenses/paginatedFetch';
-import { applyDashboardExpenseRowsResult } from '@/services/expenses/expenseFetchResult';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
+import { useExpensesFeature } from '@/contexts/ExpensesFeatureContext';
 import PortfolioAlertButton from '@/components/PortfolioAlertButton';
 import WatchlistTracker from '@/components/WatchlistTracker';
 import PortfolioGrowthChart from '@/components/PortfolioGrowthChart';
@@ -35,6 +37,8 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 import { useUserPreferences } from '@/contexts/UserPreferencesContext';
 import { getFundExposure, MULTI_CURRENCY } from '@/services/fundExposure';
 import { usePrivacyMode } from '@/contexts/PrivacyModeContext';
+import { fetchDashboardExpenseRows } from '@/services/expenses/paginatedFetch';
+import { applyDashboardExpenseRowsResult } from '@/services/expenses/expenseFetchResult';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import OnboardingChecklist from '@/components/OnboardingChecklist';
@@ -59,21 +63,20 @@ const Dashboard = () => {
     exchangeRates: exchangeRatesDB, portfolioData, fundSectorWeights, reload: loadDashboardData,
   } = useDashboardData(user);
   const { savePreferences } = useUserPreferences();
-  const { expensesEnabled } = useExpensesFeature();
-  const showExpenseWidgets = expensesEnabled && DASHBOARD_EXPENSE_WIDGETS_ENABLED;
-  const [expenseRows, setExpenseRows] = useState([]);
-  const fetchExpenseRows = useCallback(async () => {
-    if (!showExpenseWidgets || !user?.id) { setExpenseRows([]); return; }
-    // expense_entries — paginado (fetchDashboardExpenseRows / fetchAllRows)
-    const result = await fetchDashboardExpenseRows(supabase, user.id);
-    applyDashboardExpenseRowsResult(result, { setExpenseRows, toast, t });
-  }, [showExpenseWidgets, user?.id, toast, t]);
-  useEffect(() => { fetchExpenseRows(); }, [fetchExpenseRows]);
-  void expenseRows;
 
+  // Widget layout (order + visibility). The registry is expenses-aware, so the
+  // resolved layout gains/loses the expenses widgets as the feature toggles.
+  const { expensesEnabled } = useExpensesFeature();
+  // Los widgets de gastos NO se montan en la pantalla principal (interruptor en
+  // services/dashboardLayout). El opt-in del usuario sigue mandando sobre la
+  // pantalla /app/gastos; aquí sólo decide si además había widgets que mostrar.
+  const showExpenseWidgets = expensesEnabled && DASHBOARD_EXPENSE_WIDGETS_ENABLED;
   const [savedWidgets, setSavedWidgets] = useState(null);
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
-  const widgetRegistry = useMemo(() => DASHBOARD_WIDGETS, []);
+  const widgetRegistry = useMemo(
+    () => (showExpenseWidgets ? [...DASHBOARD_WIDGETS, ...EXPENSES_WIDGETS] : DASHBOARD_WIDGETS),
+    [showExpenseWidgets],
+  );
   const widgetLayoutBase = useMemo(
     () => resolveDashboardLayout(savedWidgets, widgetRegistry, DEFAULT_DASHBOARD_ORDER),
     [savedWidgets, widgetRegistry],
@@ -102,6 +105,70 @@ const Dashboard = () => {
     () => computeRenderGroups(shownLayout, widgetPairs),
     [shownLayout, widgetPairs],
   );
+
+  // Single read-only fetch of expense entries, shared by every expenses widget
+  // (no recurring materialization — that stays on the expenses screen).
+  const [expenseRows, setExpenseRows] = useState([]);
+  const [expenseCustomCategories, setExpenseCustomCategories] = useState({ expense: [], income: [] });
+  const [isExpenseDialogOpen, setIsExpenseDialogOpen] = useState(false);
+  // Date the quick-add dialog opens on (null = today). Set when the alta comes
+  // from a calendar day, so clicking an empty day stays on the Dashboard.
+  const [expenseDialogDate, setExpenseDialogDate] = useState(null);
+  const openExpenseDialog = (date = null) => { setExpenseDialogDate(date); setIsExpenseDialogOpen(true); };
+
+  const fetchExpenseRows = useCallback(async () => {
+    if (!showExpenseWidgets || !user?.id) { setExpenseRows([]); return; }
+    // expense_entries — paginado (fetchDashboardExpenseRows / fetchAllRows)
+    const result = await fetchDashboardExpenseRows(supabase, user.id);
+    applyDashboardExpenseRowsResult(result, { setExpenseRows, toast, t });
+  }, [showExpenseWidgets, user?.id, toast, t]);
+
+  useEffect(() => { fetchExpenseRows(); }, [fetchExpenseRows]);
+
+  // Categorías personalizadas para que el alta rápida ofrezca el mismo selector
+  // que la pantalla de Gastos. Salen de la fila de preferencias compartida.
+  useEffect(() => {
+    if (!showExpenseWidgets) return;
+    const cc = preferences?.custom_categories;
+    if (!cc || typeof cc !== 'object') return;
+    setExpenseCustomCategories({
+      expense: Array.isArray(cc.expense) ? cc.expense : [],
+      income: Array.isArray(cc.income) ? cc.income : [],
+    });
+  }, [showExpenseWidgets, preferences?.custom_categories]);
+
+  /** Quick add from the Dashboard — same row shape as the expenses screen. */
+  const handleAddExpenseEntry = async (payload) => {
+    const { error } = await supabase
+      .from('expense_entries')
+      .insert(buildEntryRow({ ...payload, currency }, user.id));
+    if (error) {
+      toast({ title: t('expenses.toast_error'), description: error.message, variant: 'destructive' });
+      return false;
+    }
+    toast({ title: t('expenses.toast_added') });
+    await fetchExpenseRows();
+    return true;
+  };
+
+  const handleAddExpenseCategory = async (type, rawName) => {
+    const name = (rawName || '').trim();
+    if (!name) return null;
+    const list = expenseCustomCategories[type] || [];
+    const existing = list.find((c) => c.toLowerCase() === name.toLowerCase());
+    if (existing) return existing;
+    const next = { ...expenseCustomCategories, [type]: [...list, name] };
+    setExpenseCustomCategories(next);
+    const { error } = await savePreferences({ custom_categories: next });
+    if (error) {
+      setExpenseCustomCategories(expenseCustomCategories); // rollback del optimista
+      toast({ title: t('expenses.toast_error'), description: error.message, variant: 'destructive' });
+      return null;
+    }
+    return name;
+  };
+
+  const expenseEntries = useMemo(() => expenseRows.filter((r) => !isTemplate(r)), [expenseRows]);
 
   const [portfolioPerformance, setPortfolioPerformance] = useState([]);
 
@@ -140,7 +207,7 @@ const Dashboard = () => {
 
   // Porcentajes de TU cartera (variación total, % invertido, reparto): privacidad
   // los oculta igual que los importes — un "46 %" de una porción filtra el mismo
-  // reparto (regla de Gastos, docs/claude/expenses.md). La variación de un activo
+  // reparto (regla de Gastos, docs de desarrollo). La variación de un activo
   // en el mercado es pública y se sigue viendo.
   const formatShare = (value, decimals, options) => (privacyMode ? HIDDEN : formatPercent(value, decimals, options));
 
@@ -763,6 +830,18 @@ const Dashboard = () => {
                   </ExpandableWidget>
                 </ErrorBoundary>
               );
+            case 'exp_summary':
+              return (
+                <ErrorBoundary title={t('dashboard.widget_exp_summary')}>
+                  <DashboardExpenseSummary
+                    entries={expenseEntries}
+                    currency={currency}
+                    privacyMode={privacyMode}
+                    onAdd={() => openExpenseDialog()}
+                    onOpen={() => navigate('/app/gastos')}
+                  />
+                </ErrorBoundary>
+              );
             default:
               return null;
           }
@@ -847,8 +926,32 @@ const Dashboard = () => {
         </div>
       )}
 
+      {/* ── Expenses & savings widgets (only when the feature is enabled) ── */}
+      {showExpenseWidgets && (
+        <ErrorBoundary title={t('dashboard.widget_exp_summary')}>
+          <DashboardExpenseWidgets
+            layout={widgetLayout}
+            entries={expenseEntries}
+            currency={currency}
+            privacyMode={privacyMode}
+            onAddEntry={(iso) => openExpenseDialog(iso)}
+          />
+        </ErrorBoundary>
+      )}
       {/* ── end two-column dashboard ── */}
       </div>
+
+      {/* Quick add: alta de un movimiento sin salir del Dashboard */}
+      {showExpenseWidgets && (
+        <ExpenseEntryDialog
+          open={isExpenseDialogOpen}
+          onOpenChange={setIsExpenseDialogOpen}
+          defaultDate={expenseDialogDate}
+          onSubmit={handleAddExpenseEntry}
+          customCategories={expenseCustomCategories}
+          onAddCategory={handleAddExpenseCategory}
+        />
+      )}
 
     </div>
   );

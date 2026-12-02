@@ -17,6 +17,7 @@ import { supabaseAdmin } from '../lib/adminSupabase.js';
 import { resolveTicker, getYahooQuotes } from '../lib/marketQuotes.js';
 import { addLog } from '../lib/logBuffer.js';
 import { planAssetPriceWrites, writeAssetPrices } from '../lib/assetPrices.js';
+import { pingHeartbeat, isHealthySnapshotRun } from '../lib/heartbeat.js';
 import { fetchAllRows } from '../lib/fetchAllRows.js';
 import { isCashPosition } from '../../src/lib/positionKind.js';
 
@@ -252,7 +253,11 @@ export function startPortfolioSnapshotsCron() {
     console.warn('[portfolioSnapshots] Supabase admin client not configured — cron disabled.');
     return;
   }
+  // Latido SOLO si la pasada fue sana (≥ 50 % de cotizaciones): un cron que
+  // corre pero valora con precios viejos es exactamente el fallo que pasó
+  // semanas sin que nadie lo viera.
   const run = () => runPortfolioSnapshots()
+    .then((summary) => { if (isHealthySnapshotRun(summary)) pingHeartbeat('HEARTBEAT_SNAPSHOTS_URL'); })
     .catch(e => console.error('[portfolioSnapshots] run error:', e.message));
   setTimeout(run, STARTUP_DELAY_MS);
   setInterval(run, RUN_EVERY_MS);

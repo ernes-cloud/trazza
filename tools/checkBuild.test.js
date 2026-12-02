@@ -6,7 +6,7 @@ import { checkBuild } from './checkBuild.mjs';
 
 /*
  * Lo que `npm run build:deploy` exige a un build antes de decir «BUILD OK»
- * (SERVIDOR.md → b). La salida del build es texto (stdout+stderr, como la deja
+ * Del plan de despliegue. La salida del build es texto (stdout+stderr, como la deja
  * buildDeploy.mjs) y dist/ un directorio falso en tmpdir: nada de esto necesita
  * compilar.
  */

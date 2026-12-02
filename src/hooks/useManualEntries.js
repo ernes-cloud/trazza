@@ -585,7 +585,7 @@ export function useManualEntries({
     // selectors
     availablePositions,
     cashPositionId,
-    // primitives shared with CarteraPage flows
+    // primitives (also used by handleAddLiquidity in CarteraPage)
     adjustPositionQty,
     ensureCashPosition,
     // handlers

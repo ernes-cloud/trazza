@@ -7,21 +7,18 @@
 ALTER TABLE assets ENABLE ROW LEVEL SECURITY;
 
 -- All authenticated users can read (assets are shared market data)
-DROP POLICY IF EXISTS "assets_select_authenticated" ON assets;
-CREATE POLICY "assets_select_authenticated"
+CREATE POLICY IF NOT EXISTS "assets_select_authenticated"
   ON assets FOR SELECT TO authenticated USING (true);
 
 -- Authenticated users can insert new assets (when adding a new position)
-DROP POLICY IF EXISTS "assets_insert_authenticated" ON assets;
-CREATE POLICY "assets_insert_authenticated"
+CREATE POLICY IF NOT EXISTS "assets_insert_authenticated"
   ON assets FOR INSERT TO authenticated WITH CHECK (true);
 
 -- Authenticated users can update only market-data fields (current_price, etc.)
 -- PostgreSQL does not support column-level RLS; the client-side code is
 -- responsible for only writing current_price. User-specific fields must go
 -- in user_asset_preferences (see below).
-DROP POLICY IF EXISTS "assets_update_authenticated" ON assets;
-CREATE POLICY "assets_update_authenticated"
+CREATE POLICY IF NOT EXISTS "assets_update_authenticated"
   ON assets FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
 
 -- ─── 2. user_asset_preferences: per-user overrides ─────────────────────────
@@ -40,8 +37,7 @@ CREATE TABLE IF NOT EXISTS user_asset_preferences (
 
 ALTER TABLE user_asset_preferences ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "uap_own_user" ON user_asset_preferences;
-CREATE POLICY "uap_own_user"
+CREATE POLICY IF NOT EXISTS "uap_own_user"
   ON user_asset_preferences FOR ALL TO authenticated
   USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
 

@@ -121,16 +121,10 @@ CREATE TRIGGER guard_expense_project_goal
 -- ── 5. EXECUTE en funciones trigger (Postgres revoca EXECUTE a PUBLIC por defecto
 --    en funciones nuevas; sin esto el cliente no puede disparar los guards ni
 --    guard_user_preferences_plan en cada guardado de Ajustes) ─────────────────
--- P0-1: aplicar GRANT/REVOKE de guard_user_preferences_plan solo si existe
-DO $oss_p01_plan_guard$
-BEGIN
-  IF to_regprocedure('public.guard_user_preferences_plan()') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.guard_user_preferences_plan() FROM PUBLIC';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION public.guard_user_preferences_plan() TO authenticated';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION public.guard_user_preferences_plan() TO service_role';
-  END IF;
-END
-$oss_p01_plan_guard$;
+REVOKE ALL ON FUNCTION public.guard_user_preferences_plan() FROM PUBLIC;
+
+GRANT EXECUTE ON FUNCTION public.guard_user_preferences_plan() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.guard_user_preferences_plan() TO service_role;
 
 REVOKE ALL ON FUNCTION public.guard_expense_entry_references() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.guard_expense_entry_references() TO authenticated;

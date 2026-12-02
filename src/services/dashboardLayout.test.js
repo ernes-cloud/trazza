@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DASHBOARD_WIDGETS,
+  DASHBOARD_EXPENSE_WIDGETS_ENABLED,
   EXPENSES_WIDGETS,
   EXPENSES_PAGE_WIDGETS,
   DEFAULT_PAIRS,
@@ -25,6 +26,10 @@ const REGISTRY = [
 ];
 
 describe('DASHBOARD_WIDGETS (default registry)', () => {
+  it('DASHBOARD_EXPENSE_WIDGETS_ENABLED queda en true', () => {
+    expect(DASHBOARD_EXPENSE_WIDGETS_ENABLED).toBe(true);
+  });
+
   it('the registry still declares every widget', () => {
     expect(DASHBOARD_WIDGETS.map((w) => w.id)).toEqual([
       'invested', 'allocation', 'growth', 'score', 'treemap', 'watchlist', 'dividends', 'earnings', 'news',
@@ -35,9 +40,10 @@ describe('DASHBOARD_WIDGETS (default registry)', () => {
   // hay — cae en la ÚLTIMA fila, nunca en medio de la retícula (un hueco
   // intermedio se lee como un widget que no cargó).
   //
-  // Apagados los widgets de gastos —el estado que se sirve— el layout tesela
-  // EXACTO: las dos parejas funden dos celdas y la columna de Noticias rellena
-  // justo el sobrante. Encendidos quedan 13 de 15 y el resto cae al final.
+  // Apagados los widgets de gastos el layout tesela EXACTO: las dos parejas
+  // funden dos celdas y la columna de Noticias rellena justo el sobrante.
+  // Encendidos quedan 13 de 15 y el resto cae al final. La rama apagada se
+  // inyecta por el registry; el flag de producto se afirma aparte.
   it.each([
     ['expenses on', [...DASHBOARD_WIDGETS, ...EXPENSES_WIDGETS]],
     ['expenses off', DASHBOARD_WIDGETS],
@@ -63,7 +69,7 @@ describe('DASHBOARD_WIDGETS (default registry)', () => {
     });
   });
 
-  it('tiles exactly with the expense widgets off (the shipped layout)', () => {
+  it('tiles exactly with the expense widgets off; on leaves a remainder', () => {
     const spansOf = (registry) => {
       const layout = resolveDashboardLayout(null, registry, DEFAULT_DASHBOARD_ORDER);
       const pairs = resolvePairs(null, layout);

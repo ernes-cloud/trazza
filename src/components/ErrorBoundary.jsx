@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import i18n from '@/i18n';
 import { reportClientError } from '@/lib/errorTelemetry';
+import { captureRenderError } from '@/lib/sentry';
 
 /**
  * Catches render errors in child components and shows a recovery UI
@@ -33,6 +34,10 @@ export class ErrorBoundary extends React.Component {
     // reporte es fire-and-forget: si falla, el usuario sigue viendo la UI de
     // recuperación igual.
     reportClientError({ kind: 'render', error, componentStack: info?.componentStack });
+    // Y a Sentry: un error que ya ha capturado un boundary NO llega a
+    // window.onerror en producción, así que sin esta llamada Sentry no veía
+    // jamás un fallo de render de un widget.
+    captureRenderError(error, info?.componentStack);
   }
 
   handleRetry = () => {

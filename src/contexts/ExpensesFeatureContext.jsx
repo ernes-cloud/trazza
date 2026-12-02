@@ -6,9 +6,11 @@ import { isExpensesFeatureAllowed } from '@/lib/expensesAccess';
 // SettingsPage's save (upsert of user_preferences); this context only mirrors the
 // value so the nav item and page react without a reload.
 //
-// OSS: sin lista de cuentas (`lib/expensesAccess` acepta cualquier email no vacío).
-// Esta es la ÚNICA puerta — nav, ruta y el bloque de Ajustes cuelgan de
-// `expensesEnabled` / `expensesAllowed`. `expensesEnabled` = permitido Y opt-in.
+// Además del opt-in hay una LISTA DE CUENTAS (`lib/expensesAccess`): el módulo
+// solo existe para ellas. Esta es la ÚNICA puerta — nav, ruta y el bloque de
+// Ajustes cuelgan de `expensesEnabled` / `expensesAllowed`, así que nadie más
+// vuelve a comparar emails a mano. `expensesEnabled` ya lleva el AND: una fila
+// con `expenses_enabled: true` de antes de la restricción no reabre la feature.
 const ExpensesFeatureContext = createContext({
   expensesEnabled: false,
   expensesAllowed: false,
@@ -35,7 +37,7 @@ export const ExpensesFeatureProvider = ({ children, userId, userEmail }) => {
   const setExpensesEnabled = useCallback((value) => {
     const next = !!value;
     setEnabled(next);
-    try { localStorage.setItem('wf_expenses_enabled', next); } catch { /* sin almacenamiento */ }
+    try { localStorage.setItem('wf_expenses_enabled', next); } catch {}
   }, []);
 
   return (

@@ -14,11 +14,11 @@ describe('buildNotificationEmail — artículo del blog', () => {
     expect(mail.subject).toBe('📰 Interés compuesto: cuánto pueden crecer 200 € al mes');
   });
 
-  it('lleva un botón "Leer el artículo" que abre el artículo en example.com', () => {
-    expect(mail.html).toContain('href="https://example.com/blog/interes-compuesto-aportaciones-mensuales"');
+  it('lleva un botón "Leer el artículo" que abre el artículo en trazza.cloud', () => {
+    expect(mail.html).toContain('href="https://trazza.cloud/blog/interes-compuesto-aportaciones-mensuales"');
     expect(mail.html).toContain('Leer el artículo');
     expect(mail.html).toContain('Nuevo en el blog');
-    expect(mail.text).toContain('https://example.com/blog/interes-compuesto-aportaciones-mensuales');
+    expect(mail.text).toContain('https://trazza.cloud/blog/interes-compuesto-aportaciones-mensuales');
   });
 
   it('el resumen se recorta a un par de líneas', () => {
@@ -30,7 +30,7 @@ describe('buildNotificationEmail — artículo del blog', () => {
 describe('buildNotificationEmail — otros avisos', () => {
   it('sin enlace, el botón lleva a la bandeja de notificaciones', () => {
     const mail = buildNotificationEmail({ type: 'dividend', title: 'AAPL paga dividendo mañana', message: 'Ex-dividendo el 10-oct.' });
-    expect(mail.html).toContain('href="https://example.com/app/notificaciones"');
+    expect(mail.html).toContain('href="https://trazza.cloud/app/notificaciones"');
     expect(mail.subject).toBe('💰 AAPL paga dividendo mañana');
   });
 
@@ -43,19 +43,19 @@ describe('buildNotificationEmail — otros avisos', () => {
 
   it('el mensaje igual al título no se repite', () => {
     const mail = buildNotificationEmail({ title: 'Hola', message: 'Hola' });
-    expect(mail.text).toBe('Hola\n\nAbrir Trazza: https://example.com/app/notificaciones');
+    expect(mail.text).toBe('Hola\n\nAbrir Trazza: https://trazza.cloud/app/notificaciones');
   });
 });
 
-describe('safeLink — el botón nunca sale de example.com', () => {
+describe('safeLink — el botón nunca sale de trazza.cloud', () => {
   it('acepta rutas internas y URLs propias', () => {
-    expect(safeLink('/blog/x')).toBe('https://example.com/blog/x');
-    expect(safeLink('https://example.com/app')).toBe('https://example.com/app');
+    expect(safeLink('/blog/x')).toBe('https://trazza.cloud/blog/x');
+    expect(safeLink('https://trazza.cloud/app')).toBe('https://trazza.cloud/app');
   });
 
   it('rechaza otros dominios, rutas de protocolo relativo y javascript:', () => {
-    for (const bad of ['//evil.com/x', 'https://evil.com', 'javascript:alert(1)', 'https://example.com.evil.com/x', '/a b', '', null]) {
-      expect(safeLink(bad)).toBe('https://example.com/app/notificaciones');
+    for (const bad of ['//evil.com/x', 'https://evil.com', 'javascript:alert(1)', 'https://trazza.cloud.evil.com/x', '/a b', '', null]) {
+      expect(safeLink(bad)).toBe('https://trazza.cloud/app/notificaciones');
     }
   });
 });

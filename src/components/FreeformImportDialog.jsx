@@ -43,9 +43,12 @@ const FreeformImportDialog = ({
   isSaving = false,
   dailyLeft = Infinity,
   exhausted = false,
+  plan = 'free',
   onAnalyzed,
+  onUpgrade,
 }) => {
   const { t } = useTranslation();
+  const showUpgrade = exhausted && plan !== 'admin';
   const [step, setStep] = useState('input'); // 'input' | 'analyzing' | 'review'
   const [text, setText] = useState('');
   const [images, setImages] = useState([]);  // [{ id, name, dataUrl }] for the vision model
@@ -369,6 +372,14 @@ const FreeformImportDialog = ({
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400">{t('freeform_import.limit_reached')}</p>
                   <p className="text-[10px] text-rose-500/90 dark:text-rose-300/80 leading-relaxed">{t('freeform_import.limit_hint')}</p>
+                  {showUpgrade && onUpgrade && (
+                    <button
+                      onClick={onUpgrade}
+                      className="mt-0.5 inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold px-2.5 py-1 transition-colors"
+                    >
+                      {t('freeform_import.upgrade_cta')}
+                    </button>
+                  )}
                 </div>
               </div>
             ) : Number.isFinite(dailyLeft) && (

@@ -4,7 +4,7 @@
     "description": "Comprehensive investment management platform."
   },
   "blog": {
-    "page_title": "Blog — Trazza",
+    "page_title": "Blog: investing, portfolio & tax in Spain — Trazza",
     "meta_description": "Articles on investing, portfolio tracking and taxes for individual investors.",
     "title": "Blog",
     "subtitle": "Trazza news, improvements and fixes.",
@@ -17,7 +17,7 @@
   },
   "landing": {
     "title": "Trazza — Multi-broker investment portfolio tracker",
-    "meta_description": "Track your whole investment portfolio in one place: import DeGiro, Trading 212, Interactive Brokers, MyInvestor and more. True returns (TWR), FIFO cost basis, rebalancing and a tax report. Free.",
+    "meta_description": "Track your whole portfolio in one place: import DEGIRO, IBKR, Trading 212 and MyInvestor. True return (TWR), FIFO cost and tax report. Free.",
     "sign_in": "Sign in",
     "get_started": "Create a free account",
     "hero_badge": "Portfolio tracking for serious investors",
@@ -94,6 +94,7 @@
     "feat_8_body": "FIFO realized gains and losses per fiscal year, dividends and fees — with a CSV export ready for your tax advisor.",
     "feat_9_title": "Historical simulator",
     "feat_9_body": "What if you had invested differently? Simulate DCA and rebalancing with real market data and risk metrics.",
+    "pricing_title": "Simple and honest pricing",
     "pricing_subtitle": "No credit card. No surprises.",
     "pricing_price": "€0",
     "pricing_period": "/month",
@@ -125,6 +126,7 @@
     "eyebrow_calc": "Simulator",
     "eyebrow_security": "Security",
     "eyebrow_faq": "Questions",
+    "eyebrow_pricing": "Pricing",
     "method_lead": "Simple return vs. TWR",
     "method_quote": "Simple return inflates with every contribution you make. TWR cancels that out and measures only your decisions — the same yardstick funds use to report results.",
     "method_note": "It's maths, not marketing. That's why you won't find invented testimonials or filler numbers here — just the method.",
@@ -143,7 +145,7 @@
     "security_3_body": "Your financial data is yours. We never sell or share it with third parties. Ever.",
     "faq_title": "Frequently asked questions",
     "faq_0_q": "Is Trazza really free?",
-    "faq_0_a": "Yes, completely free during beta. No credit card, no surprises. When we leave beta the core features will remain available at no cost.",
+    "faq_0_a": "Yes, completely free during beta. No credit card, no surprises. When we leave beta there will be a free plan with the core features.",
     "faq_1_q": "Which brokers does it support?",
     "faq_1_a": "DeGiro, Trading 212, Interactive Brokers (IBKR) and MyInvestor have direct import: pick the broker, upload its export and it runs through its native parser. Binance exports are also recognised automatically when pasted or dropped in, without spending AI quota. And any other broker works through AI import: paste the text, a screenshot or a PDF and the AI structures it for you.",
     "faq_2_q": "How does the import work?",
@@ -173,11 +175,14 @@
     "footer_dividends": "Dividends",
     "footer_fire": "FIRE",
     "footer_guides": "Broker guides",
-    "footer_capital_gains": "Capital gains calculator"
+    "footer_capital_gains": "Capital gains calculator",
+    "footer_renta": "DEGIRO CSV calculator",
+    "footer_nav": "Site links",
+    "footer_avg": "Average purchase price"
   },
   "calc_page": {
     "title": "Compound Interest Calculator — Trazza",
-    "meta": "Free compound interest calculator: simulate how your investment grows with periodic contributions, compounding and annual return. Chart and year-by-year breakdown.",
+    "meta": "Free compound interest calculator: simulate investment growth with regular contributions, compounding and annual return. Chart and year-by-year table.",
     "eyebrow": "Free tool",
     "h1": "Compound interest calculator",
     "intro": "Simulate your investment's growth with the power of compound interest. Adjust the initial capital, periodic contribution, annual return and time horizon, and watch it build up year by year.",
@@ -195,11 +200,12 @@
     "dividends": "Dividend calculator",
     "fire": "FIRE calculator",
     "capital_gains": "Capital gains calculator",
-    "broker_csv": "Tax return from the DEGIRO CSV"
+    "broker_csv": "Tax return from the DEGIRO CSV",
+    "avg": "Average purchase price calculator"
   },
   "div_calc": {
-    "title": "Dividend calculator: your net income as a Spanish tax resident — Trazza",
-    "meta": "Work out what you really keep from your dividends as a Spanish tax resident: withholding by country, 2025 savings tax brackets and the double-taxation deduction. Free.",
+    "title": "Dividend calculator: net income in Spain — Trazza",
+    "meta": "Work out your net dividend income in Spain: withholding tax by country, 2025 savings tax brackets and double-taxation relief. Free, no sign-up.",
     "back": "Back to home",
     "eyebrow": "Free tool",
     "h1": "Dividend calculator",
@@ -237,7 +243,7 @@
     "disclaimer": "Indicative calculation for a Spanish tax resident using the {{year}} savings tax brackets. Each country’s withholding may vary with your situation and broker. Not a substitute for professional tax advice."
   },
   "fire_calc": {
-    "title": "FIRE calculator: how much you need and when you get there — Trazza",
+    "title": "FIRE calculator: your number & timeline — Trazza",
     "meta": "Work out your FIRE number with the 4% rule and how many years until financial independence from your savings, monthly contribution and return. Free.",
     "back": "Back to home",
     "eyebrow": "Free tool",
@@ -284,7 +290,7 @@
     "subtitle": "Professional Portfolio Management",
     "email_label": "Email Address",
     "password_label": "Password",
-    "email_placeholder": "you@example.com",
+    "email_placeholder": "you@example.test",
     "password_placeholder": "••••••••",
     "btn_processing": "Processing...",
     "btn_signup": "Create Account",
@@ -424,9 +430,11 @@
     "third_l3_text": "quotes and market data. They only receive the asset identifier (the ticker) — never your amounts, your positions or your personal data.",
     "third_l4_label": "Resend (European Union):",
     "third_l4_text": "delivery of email alerts. It receives your email address and the contents of the alert, solely in order to deliver it. Data is processed on servers in the European Union (Ireland). We do not use marketing platforms and we never pass your address to third-party lists.",
+    "third_l5_label": "Sentry (European Union):",
+    "third_l5_text": "technical error logging. When something breaks in the app it receives the error message and the code trace, along with the page it happened on, the browser you were using and your approximate location (country and city). It does not store your IP address, your identity or any portfolio data, and addresses are anonymised before they are sent. Data is processed on servers in the European Union.",
     "third_note": "The AI features are optional: the rest of the platform works without them.",
     "s6_title": "7. Data retention",
-    "s6_p1": "We retain your data for as long as your account is active. You can request deletion of your account and all your data at any time by writing to privacy@example.com. Deletion will take effect within 30 days.",
+    "s6_p1": "We retain your data for as long as your account is active. You can request deletion of your account and all your data at any time by writing to privacy@trazza.cloud. Deletion will take effect within 30 days.",
     "s7_title": "8. Your rights",
     "s7_intro": "Under the GDPR you have the right to:",
     "s7_l1_label": "Access:",
@@ -503,7 +511,7 @@
     "name_label": "Name",
     "name_placeholder": "Your name",
     "email_label": "Email address",
-    "email_placeholder": "you@example.com",
+    "email_placeholder": "you@example.test",
     "message_label": "Message",
     "message_placeholder": "How can we help you?",
     "submit": "Send message",
@@ -680,17 +688,18 @@
       "cta_demo": "See the demo",
       "more": "Guides for other brokers",
       "disclaimer": "Informational guide, not tax advice. Rules and tax return boxes change every year: check your case with the Spanish tax agency or an adviser before filing.",
-      "calc_link": "Calculate your gains with FIFO and the two-month rule"
+      "calc_link": "Calculate your gains with FIFO and the two-month rule",
+      "calc_fx_note": "The calculator works with amounts in euros. For shares in a foreign currency, the DGT calculates the gain in that currency and converts it to euros at the sale-date rate (rulings V1740-17 and V0152-26); converting each trade to euros at the rate of its own date is its criterion for funds and other collective investment schemes (V0775-21)."
     },
     "index": {
-      "title": "How to report your investments on your Spanish tax return, broker by broker — Trazza",
-      "meta": "Guides to export your DEGIRO, Interactive Brokers, Trading 212, MyInvestor and Binance transactions and report them on your Spanish tax return: FIFO, dividends, withholding and forms 720/721.",
+      "title": "Report investments in Spain, broker by broker — Trazza",
+      "meta": "Guides to export DEGIRO, IBKR, Trading 212, MyInvestor and Binance trades and report them in Spain: FIFO, dividends, withholding and forms 720/721.",
       "h1": "Export and report your investments, broker by broker",
       "intro": "Every broker exports its data differently and not all of them report to the Spanish tax agency. For each one, here is where to download your transactions and what to do with them on your tax return.",
       "read": "Read the guide"
     },
     "degiro": {
-      "title": "DEGIRO: how to export your transactions and report them in Spain — Trazza",
+      "title": "DEGIRO: export transactions & report in Spain — Trazza",
       "meta": "Download the DEGIRO Account statement, calculate your gains with FIFO and report sales, dividends and withholding on your Spanish tax return. Includes Form 720.",
       "card": "Foreign broker: no withholding and nothing in your draft return. How to get the Account statement and what to report.",
       "h1": "DEGIRO: export your transactions and report them on your tax return",
@@ -710,7 +719,8 @@
         "Share and ETF sales: section F2 of Renta Web (transfer of listed shares), with the sale and purchase values in euros. Buy commissions add to the cost and sell commissions reduce the proceeds.",
         "Dividends: the gross amount, in euros, in box 0029.",
         "Tax withheld by the source country (e.g. 15% in the US) is recovered as the international double taxation deduction in box 0588, up to the treaty limit.",
-        "Transactions in dollars or other currencies: convert each amount to euros at the exchange rate of its date."
+        "Shares in dollars or another currency: the gain or loss is calculated in that currency and the result is converted to euros at the official ECB rate on the sale date. This is the criterion of the Spanish Directorate General of Taxes (rulings V1740-17, V0282-22 and V0152-26), also when the purchase was paid in euros (V5716-26). For funds and other collective investment schemes in a foreign currency it uses another one: purchase and sale converted to euros, each at the rate of its own date; if you paid with currency you already held, its exchange difference up to the purchase is reported in the year of the sale, and the currency you receive counts as obtained at the rate used for the sale (V0775-21).",
+        "Converting dollars to euros is a separate transaction, with its own gain or loss, allocated when the conversion to euros actually happens (rulings V0282-22 and V0152-26). With Auto FX, the default option, DEGIRO converts the currency at the moment of each purchase and sale: the dollars you receive when selling become euros that same day. With Manual FX the dollars stay in your foreign-currency account until you convert them yourself."
       ],
       "pitfalls": [
         "Reporting the net dividend instead of the gross amount.",
@@ -721,11 +731,11 @@
       "trazza": "Trazza reads the DEGIRO Account.csv with its own importer: it rebuilds your positions, dividends and commissions, calculates the FIFO cost and your real return, and gives you a yearly tax report you can export to CSV to check against your return."
     },
     "ibkr": {
-      "title": "Interactive Brokers: export transactions and report them in Spain — Trazza",
-      "meta": "How to download your Interactive Brokers (IBKR) history and report sales, dividends, interest and withholding on your Spanish tax return. FIFO and Form 720.",
-      "card": "Foreign broker with lots of multi-currency activity. How to export the history and convert everything to euros.",
+      "title": "Interactive Brokers: export & report in Spain — Trazza",
+      "meta": "Download your Interactive Brokers (IBKR) history and report sales, dividends, interest and withholding on your Spanish tax return. FIFO and Form 720.",
+      "card": "Foreign broker with lots of multi-currency activity. How to export the history and report what you earn in dollars.",
       "h1": "Interactive Brokers: export your transactions and report them on your tax return",
-      "intro": "Interactive Brokers (IBKR) does not withhold Spanish income tax or report your transactions to the Spanish tax agency. With multi-currency accounts, the hard part is converting every transaction to euros.",
+      "intro": "Interactive Brokers (IBKR) does not withhold Spanish income tax or report your transactions to the Spanish tax agency. With multi-currency accounts, the hard part is the currency: what you buy and sell in dollars is calculated in dollars, and converting those dollars to euros is taxed separately.",
       "fact_entity": "Interactive Brokers Ireland Ltd (Ireland) for clients resident in Spain: a non-resident entity.",
       "fact_withholding": "No Spanish withholding. Foreign dividends arrive with the source-country withholding.",
       "fact_draft": "Nothing from IBKR appears in your draft: sales, dividends and interest are added by hand.",
@@ -736,15 +746,17 @@
         "Pick the full period, since you opened the account.",
         "Click Export CSV."
       ],
-      "export_note": "To check figures, IBKR also offers the yearly activity statement and Flex reports. The cost you report must come from a FIFO calculation in euros.",
+      "export_note": "To check figures, IBKR also offers the yearly activity statement and Flex reports. The cost you report must come from a FIFO calculation, done in the security's currency if you bought and sold it in that currency.",
       "declare": [
         "Share and ETF sales: section F2 of Renta Web (transfer of listed shares), sale and purchase values in euros, with commissions.",
         "Dividends: the gross amount in euros in box 0029; foreign withholding as the international double taxation deduction in box 0588, up to the treaty limit.",
         "Interest on cash: income from movable capital, also in the savings base.",
-        "Each buy and sell in dollars is converted to euros at the rate of its date: the currency move is part of your gain or loss."
+        "Shares in dollars or another currency: the gain or loss is calculated in that currency and the result is converted to euros at the official ECB rate on the sale date. This is the criterion of the Spanish Directorate General of Taxes (rulings V1740-17, V0282-22 and V0152-26), also when the purchase was paid in euros (V5716-26). For funds and other collective investment schemes in a foreign currency it uses another one: purchase and sale converted to euros, each at the rate of its own date; if you paid with currency you already held, its exchange difference up to the purchase is reported in the year of the sale, and the currency you receive counts as obtained at the rate used for the sale (V0775-21).",
+        "Converting dollars to euros is a separate transaction, with its own gain or loss (rulings V0282-22 and V0152-26). IBKR does not convert your sale proceeds: the dollars stay in the account and that result is reported in the year you convert them to euros."
       ],
       "pitfalls": [
-        "Subtracting the buy and sell prices in dollars and converting only the result.",
+        "Converting the purchase to euros at its date's rate and the sale at its own for shares bought and sold in dollars: the DGT calculates the gain in dollars and converts it at the sale-date rate.",
+        "Forgetting the gain or loss that arises when you convert the dollars to euros.",
         "Forgetting the interest IBKR pays on cash.",
         "Exporting only the last year: without the old purchases, the FIFO cost does not add up.",
         "Buying back within two months a security sold at a loss."
@@ -752,8 +764,8 @@
       "trazza": "Trazza imports the IBKR history with its own importer: it brings your positions together even across currencies, calculates the FIFO cost and your real return, and gives you a yearly tax report you can export to CSV to check against your return."
     },
     "t212": {
-      "title": "Trading 212: export your history and report it in Spain — Trazza",
-      "meta": "How to export your Trading 212 history (all categories, year by year) and report sales, dividends and interest on your Spanish tax return. FIFO, Pies and Form 720.",
+      "title": "Trading 212: export history & report in Spain — Trazza",
+      "meta": "How to export your Trading 212 history (year by year) and report sales, dividends and interest on your Spanish tax return. FIFO, Pies and Form 720.",
       "card": "Foreign broker: one year at most per export. How to get the full history and what to report.",
       "h1": "Trading 212: export your history and report it on your tax return",
       "intro": "Trading 212 does not withhold Spanish income tax and its transactions do not reach your draft return. Each export also covers one year at most, so it is worth pulling the full history carefully.",
@@ -772,7 +784,8 @@
         "Share and ETF sales: section F2 of Renta Web, with sale and purchase values in euros. Purchases inside a Pie are real purchases and enter FIFO like any other.",
         "Dividends: the gross amount in euros in box 0029; foreign withholding as the international double taxation deduction in box 0588.",
         "Interest on uninvested cash: income from movable capital.",
-        "Transactions in another currency: convert each amount to euros at the rate of its date."
+        "Shares in dollars or another currency: the gain or loss is calculated in that currency and the result is converted to euros at the official ECB rate on the sale date. This is the criterion of the Spanish Directorate General of Taxes (rulings V1740-17, V0282-22 and V0152-26), also when the purchase was paid in euros (V5716-26). For funds and other collective investment schemes in a foreign currency it uses another one: purchase and sale converted to euros, each at the rate of its own date; if you paid with currency you already held, its exchange difference up to the purchase is reported in the year of the sale, and the currency you receive counts as obtained at the rate used for the sale (V0775-21).",
+        "Converting dollars to euros is a separate transaction, with its own gain or loss (rulings V0282-22 and V0152-26). If you pay for the order in euros, Trading 212 converts the currency at that moment, and Pies always run in your primary currency. If you keep a dollar balance, the conversion result is reported in the year you convert it to euros."
       ],
       "pitfalls": [
         "Exporting only the last year and losing the cost of older purchases.",
@@ -783,8 +796,8 @@
       "trazza": "Trazza imports Trading 212 CSVs with its own importer. You can upload each year's file one after another: it skips repeated movements, calculates the FIFO cost and your real return, and gives you a yearly tax report you can export to CSV."
     },
     "myinvestor": {
-      "title": "MyInvestor: export your movements and report them in Spain — Trazza",
-      "meta": "MyInvestor is a Spanish bank: it withholds and reports to the tax agency. How to export your movements, review your draft and report funds, transfers, shares and dividends.",
+      "title": "MyInvestor: export movements & report in Spain — Trazza",
+      "meta": "MyInvestor is a Spanish bank: it withholds and reports to Hacienda. How to export movements, check your draft and report funds, transfers and shares.",
       "card": "Spanish bank: it withholds and reports to the tax agency. What to check in your draft and how fund transfers work.",
       "h1": "MyInvestor: export your movements and report them on your tax return",
       "intro": "MyInvestor is a Spanish entity: it withholds on dividends and fund redemptions and reports to the tax agency, so much of it appears in your tax data. Your job is to review it, especially the cost of what you sell.",
@@ -813,7 +826,7 @@
       "trazza": "Trazza reads MyInvestor movements with its own importer (CSV, Excel or the pasted portfolio text), gives funds readable names, calculates the FIFO cost and your real return, and gives you a yearly tax report to check against your tax data."
     },
     "binance": {
-      "title": "Binance: download your history and report crypto in Spain — Trazza",
+      "title": "Binance: export history & report crypto in Spain — Trazza",
       "meta": "Binance stopped serving Spain on 1 July 2026. How to download your history and report sales, swaps and staking on your Spanish tax return, plus Form 721.",
       "card": "No longer operates in Spain (MiCA, July 2026), but the past must be reported. How to download your history in time.",
       "h1": "Binance: download your history and report your crypto",
@@ -845,8 +858,8 @@
     }
   },
   "cg_calc": {
-    "title": "Capital gains calculator for shares with FIFO and the two-month rule (Spain) — Trazza",
-    "meta": "Calculate the gain or loss on your share and ETF sales for free and without signing up: FIFO cost, commissions, the two-month rule and Spanish income tax brackets for 2025.",
+    "title": "Capital gains calculator: FIFO & two-month rule — Trazza",
+    "meta": "Calculate gains or losses on share and ETF sales free, no sign-up: FIFO cost basis, fees, the two-month rule and 2025 Spanish savings tax brackets.",
     "back": "Back",
     "eyebrow": "Free calculator · no sign-up",
     "h1": "Capital gains calculator: what you really make when you sell",
@@ -894,11 +907,11 @@
     "lot": "{{qty}} from {{date}} at {{cost}}",
     "deferred_note": "{{amount}} of this loss is deferred: you bought the same security on {{dates}}, within two months.",
     "released_note": "{{amount}} of deferred losses are claimed by selling the shares that blocked them.",
-    "disclaimer": "Indicative estimate, not tax advice. It does not include other gains of the year or offsets from previous years. Amounts in euros: convert foreign-currency trades at the rate of their date."
+    "disclaimer": "Indicative estimate, not tax advice. It does not include other gains of the year or offsets from previous years. Amounts in euros. For shares in a foreign currency, the DGT calculates the gain in that currency and converts the result to euros at the official sale-date rate (rulings V1740-17 and V0152-26), and converting the currency to euros is taxed separately. Converting each trade at the rate of its own date is its criterion for funds and other collective investment schemes (V0775-21)."
   },
   "renta_calc": {
-    "title": "Calculate DEGIRO capital gains from the CSV for your Spanish tax return, no sign-up — Trazza",
-    "meta": "Upload DEGIRO's transactions CSV and calculate, free, without signing up and without the file leaving your browser, the gain or loss on each sale: FIFO, fees and a two-month-rule warning.",
+    "title": "DEGIRO CSV capital gains calculator (Spain) — Trazza",
+    "meta": "Upload DEGIRO's transactions CSV and calculate gains or losses in your browser, free and without sign-up: FIFO, fees and two-month rule warning.",
     "back": "Back",
     "eyebrow": "Free tool · no sign-up · in your browser",
     "h1": "Calculate your DEGIRO capital gains for the Spanish tax return from its CSV",
@@ -1011,5 +1024,46 @@
     "table_year_contrib": "Year contrib.",
     "table_year_interest": "Year interest",
     "table_balance": "Balance"
+  },
+  "bank_import": {
+    "drop_cta": "Choose a file (.n43, .c43, .txt, .xlsx or .csv)",
+    "supported_hint": "Recognised banks: BBVA (Movimientos .xlsx), Revolut (statement .csv) and Norma 43 statements (.n43, .c43, .txt). The file is read in your browser.",
+    "unrecognized": "We do not recognise this file. Download the BBVA movements export (.xlsx), the Revolut statement (.csv) or a Norma 43 statement (.n43, .c43, .txt).",
+    "bank_norma43": "Norma 43"
+  },
+  "avg_calc": {
+    "title": "Average purchase price calculator — Trazza",
+    "meta": "Work out your average share price with fees included and the price you need just to break even. Free, no sign-up, all in your browser.",
+    "back": "Back",
+    "eyebrow": "Free calculator · no sign-up",
+    "h1": "Average purchase price calculator",
+    "intro": "Enter your buys and sells to see what each share really costs you, fees included, and the price at which you get your money back.",
+    "explainer_title": "What the average price measures, and when it fails",
+    "explainer_1": "The average price spreads the total cost, fees included, across the shares you hold. A buy moves it; a sale does not, because it only shrinks the position at the same price. It is useful for your break-even and for comparing the real cost of each broker.",
+    "explainer_2": "It does not work for your tax return: the Spanish tax agency measures each sale against the first shares bought (FIFO), including ETFs and funds. If you sell part of a position built in several lots, the gain you report is not the one from the average price.",
+    "cta_title": "Your buys, at their real cost",
+    "cta_body": "Trazza imports each broker's history, works out the average price and shows separately what the tax agency asks for when you sell.",
+    "cta_btn": "Create a free account",
+    "f_type": "Transaction type",
+    "type_buy": "Buy",
+    "type_sell": "Sell",
+    "f_qty": "Shares",
+    "f_price": "Price",
+    "f_fee": "Fee",
+    "add_buy": "Add buy",
+    "add_sell": "Add sell",
+    "remove": "Remove transaction",
+    "invalid": "Check the transactions: the quantity or price is missing, or a value is not valid.",
+    "oversold": "You sold more shares than you held at that point; that sale is not applied.",
+    "r_avg": "Average purchase price",
+    "r_avg_sub": "{{shares}} shares · {{cost}} cost",
+    "r_shares": "Shares held",
+    "r_cost": "Cost of what you hold",
+    "r_fees": "Fees paid",
+    "r_realized": "Result on sales, at average cost",
+    "r_closed": "Position closed: you no longer hold any shares. This is what you made or lost on the sales.",
+    "r_empty": "Add a buy to see your average price.",
+    "note_tax": "This figure is informative: the tax return uses FIFO, not the average price.",
+    "note_tax_link": "Calculate the gain with FIFO"
   }
 }

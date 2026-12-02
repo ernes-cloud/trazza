@@ -45,7 +45,7 @@
 -- ficheros de 8 dígitos (20261002_*, 20261003_admin_funnel, 20261004, cuatro
 -- 20261017_* con la MISMA versión, 20261022). `db push` reaplicaría admin_funnel
 -- y chocaría con 20261017. Aplicar una a una (apply_migration) o hacer antes
--- `supabase migration repair`. Ver docs/claude/history.md.
+-- `supabase migration repair`. Ver history del repo.
 --
 -- Verificar tras FASE 1:
 --   select has_function_privilege('service_role', 'public.ensure_asset(text, text, text, text, text)', 'execute'); -- true
@@ -107,7 +107,6 @@ BEGIN
   END IF;
 END $$;
 
--- grant-exempt: service_role
 CREATE OR REPLACE FUNCTION public.ensure_asset(
   p_ticker text,
   p_company_name text DEFAULT NULL,

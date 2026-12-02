@@ -16,11 +16,11 @@ describe('redactHeaderLine', () => {
   });
 
   it('no confunde una URL con una etiqueta', () => {
-    expect(redactHeaderLine('https://example.com/export;Fecha')).toBe('https://example.com/export;Fecha');
+    expect(redactHeaderLine('https://example.test/export;Fecha')).toBe('https://example.test/export;Fecha');
   });
 
   it('aplica además las redacciones de las muestras (email, IBAN)', () => {
-    expect(redactHeaderLine('Titular;ana@example.com;ES9121000418450200051332'))
+    expect(redactHeaderLine('Titular;ana@example.test;ES9121000418450200051332'))
       .toBe('Titular;[email];[iban]');
   });
 

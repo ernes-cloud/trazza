@@ -70,15 +70,28 @@ const store = createCalendarStore({
   },
 });
 
-// nginx NO comprime JSON (gzip_types está comentado en el nginx.conf común a
-// todas las webs del VPS) y el de resultados pesa ~740 KB sin comprimir frente a
-// ~70 KB con gzip. Se comprime aquí UNA vez por calendario construido.
+// nginx no comprime JSON con la config actual del VPS (`gzip_types` sin definir
+// en el nginx.conf común: solo text/html) y el de resultados pesa ~740 KB sin
+// comprimir frente a ~70 KB con gzip. Se comprime aquí UNA vez por calendario
+// construido; nginx respeta el Content-Encoding y no recomprime aunque la config
+// versionada (deploy/nginx/trazza.cloud.conf) ya incluya application/json.
 const encoded = {}; // kind → { at, json, gz }
+
+// E1/E2 · La respuesta declara si la PLATAFORMA tiene EODHD configurado, para
+// que el cliente no dispare un fetch condenado a 403. Un booleano derivado de
+// la presencia de la env var: la clave, obviamente, no viaja.
+export function buildCalendarPayload({ rows, generatedAt }) {
+  return {
+    rows,
+    generatedAt: new Date(generatedAt).toISOString(),
+    eodhdPlatformConfigured: Boolean(process.env.EODHD_PLATFORM_KEY),
+  };
+}
 
 function encodedFor(kind, rows, generatedAt) {
   const hit = encoded[kind];
   if (hit && hit.at === generatedAt) return hit;
-  const json = JSON.stringify({ rows, generatedAt: new Date(generatedAt).toISOString() });
+  const json = JSON.stringify(buildCalendarPayload({ rows, generatedAt }));
   return (encoded[kind] = { at: generatedAt, json, gz: gzipSync(json) });
 }
 

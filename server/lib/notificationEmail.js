@@ -9,7 +9,7 @@
  *
  * Reglas:
  *  - Corto: título + resumen recortado a ~2 líneas + UN botón.
- *  - El botón solo puede llevar al host público (APP_URL). `link` sale de nuestra BD,
+ *  - El botón solo puede llevar a trazza.cloud. `link` sale de nuestra BD,
  *    pero una ruta mal formada ("//otro.dominio", "javascript:") no puede
  *    convertirse en un enlace a otro sitio desde un correo nuestro.
  *  - Texto del usuario SIEMPRE escapado (títulos de broker, notas…).
@@ -17,7 +17,7 @@
 
 import { escapeHtml } from './escapeHtml.js';
 
-import { getAppUrl } from './appUrl.js';
+export const SITE = 'https://trazza.cloud';
 const FALLBACK_PATH = '/app/notificaciones';
 const EXCERPT_MAX = 180;
 
@@ -72,14 +72,13 @@ export function shorten(text, max = EXCERPT_MAX) {
 
 /**
  * URL absoluta y SEGURA del botón: solo rutas internas ("/blog/x") o URLs de
- * el sitio público (SITE / APP_URL). Todo lo demás cae a la bandeja de notificaciones de la app.
+ * trazza.cloud. Todo lo demás cae a la bandeja de notificaciones de la app.
  */
 export function safeLink(link) {
-  const site = getAppUrl();
   const l = String(link || '').trim();
-  if (l.startsWith('/') && !l.startsWith('//') && !/[\s\\]/.test(l)) return `${site}${l}`;
-  if (l === site || l.startsWith(`${site}/`)) return l;
-  return `${site}${FALLBACK_PATH}`;
+  if (l.startsWith('/') && !l.startsWith('//') && !/[\s\\]/.test(l)) return `${SITE}${l}`;
+  if (l === SITE || l.startsWith(`${SITE}/`)) return l;
+  return `${SITE}${FALLBACK_PATH}`;
 }
 
 /**
@@ -87,7 +86,6 @@ export function safeLink(link) {
  * @returns {{ subject: string, html: string, text: string }}
  */
 export function buildNotificationEmail({ title, message, type, link, lang } = {}) {
-  const site = getAppUrl();
   const l = lang === 'en' ? 'en' : 'es';
   const kind = KIND[l][type] || KIND[l].default;
   const icon = ICONS[type] || ICONS.alert;
@@ -121,7 +119,7 @@ export function buildNotificationEmail({ title, message, type, link, lang } = {}
         </td></tr>
         <tr><td style="padding:14px 28px 18px;border-top:1px solid #f1f5f9;">
           <p style="margin:0;font-size:12px;color:#94a3b8;">
-            <a href="${site}/app/settings" style="color:#64748b;text-decoration:underline;">${FOOTER[l]}</a>
+            <a href="${SITE}/app/settings" style="color:#64748b;text-decoration:underline;">${FOOTER[l]}</a>
           </p>
         </td></tr>
       </table>

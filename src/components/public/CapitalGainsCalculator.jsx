@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2, AlertTriangle } from 'lucide-react';
-import { parseAmountInput } from '@/lib/parseAmountInput';
+import { parseAmountInput } from '@/services/expenseService';
 import { computeCapitalGains } from '@/services/publicTools/capitalGains';
 import { localTodayIso } from '@/lib/dates';
 import { TOOL_COLORS } from './PublicToolShell';

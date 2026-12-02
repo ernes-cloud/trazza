@@ -31,7 +31,6 @@ ALTER TABLE portfolio_snapshots ENABLE ROW LEVEL SECURITY;
 
 -- Users read their own series; ALL writes go through the service-role cron
 -- (bypasses RLS) — no insert/update/delete policies on purpose.
-DROP POLICY IF EXISTS "psnap_own_user_select" ON portfolio_snapshots;
 CREATE POLICY "psnap_own_user_select"
   ON portfolio_snapshots FOR SELECT TO authenticated
   USING (user_id = auth.uid());

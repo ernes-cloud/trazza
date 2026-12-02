@@ -23,7 +23,6 @@ CREATE TABLE IF NOT EXISTS portfolio_shares (
 ALTER TABLE portfolio_shares ENABLE ROW LEVEL SECURITY;
 
 -- Owners can manage their own shares (create, read, update, delete)
-DROP POLICY IF EXISTS "share_owner_all" ON portfolio_shares;
 CREATE POLICY "share_owner_all" ON portfolio_shares
   FOR ALL
   USING  (auth.uid() = user_id)

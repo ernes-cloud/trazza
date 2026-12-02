@@ -111,7 +111,7 @@ export function prepareBaseHtml(html) {
 /**
  * dist/app.html: el shell NEUTRO de la SPA (lo servirá nginx para /app y /auth, y
  * como fallback de los /blog/<slug> publicados después del despliegue, cuando se
- * aplique deploy/nginx/example.com.conf; hoy solo lo usa el Express para
+ * aplique deploy/nginx/trazza.cloud.conf; hoy solo lo usa el Express para
  * /share/:token). Sale del
  * index.html de la build ANTES de que generate-seo escriba la portada: `lang="es"`,
  * el título genérico de la app y #root vacío, SIN canonical ni robots — robots.txt

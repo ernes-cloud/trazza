@@ -440,7 +440,7 @@ export function renderWeeklyReportEmail(report, { lang = 'es' } = {}) {
     report.upcoming
       ? `\n${S.nextWeek}:\n${report.upcoming.length ? report.upcoming.map((e) => `  · ${dayLabel(e.date)} — ${eventText(e)}`).join('\n') : `  ${S.noEvents}`}`
       : null,
-    `\n${S.manageText} https://example.com/app/settings`,
+    `\n${S.manageText} https://trazza.cloud/app/settings`,
   ].filter(Boolean).join('\n');
 
   // ── HTML ───────────────────────────────────────────────────────────────────
@@ -498,12 +498,12 @@ export function renderWeeklyReportEmail(report, { lang = 'es' } = {}) {
             : `<p style="margin:0;font-size:13px;color:${GREY};">${escapeHtml(S.noEvents)}</p>`}
         </td></tr>` : ''}
         <tr><td style="padding:24px 32px;">
-          <a href="https://example.com/app" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 18px;border-radius:8px;">${escapeHtml(S.cta)}</a>
+          <a href="https://trazza.cloud/app" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 18px;border-radius:8px;">${escapeHtml(S.cta)}</a>
         </td></tr>
         <tr><td style="padding:16px 32px 24px;border-top:1px solid #f1f5f9;">
           <p style="margin:0;font-size:12px;color:#94a3b8;">
             ${escapeHtml(S.footer)} ·
-            <a href="https://example.com/app/settings" style="color:${GREY};text-decoration:underline;">${escapeHtml(S.manage)}</a>
+            <a href="https://trazza.cloud/app/settings" style="color:${GREY};text-decoration:underline;">${escapeHtml(S.manage)}</a>
           </p>
         </td></tr>
       </table>

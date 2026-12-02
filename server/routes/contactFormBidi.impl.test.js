@@ -5,7 +5,7 @@ describe('contactForm bidi/C1 sanitization (m-8)', () => {
   it('strips bidi and C1 controls from the contact name', () => {
     const out = sanitizeContact({
       name: 'A\u202EB\u2066C\u2069\u200E\u200F\u061C\u0085D',
-      email: 'ana@example.com',
+      email: 'ana@example.test',
       message: 'hola',
     });
 

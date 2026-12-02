@@ -28,7 +28,7 @@ const getRateOnOrBefore = (from, to, date) => currencyService.getHistoricalRateO
  * aplica con el núcleo compartido tax/twoMonthRule; aquí solo se pinta lo que
  * devuelve (aplazadas, integradas, pendientes y aviso sin ISIN). El FIFO del
  * informe es por ISIN y no el de la pantalla (ISIN+divisa): con mercados
- * mezclados pueden diferir (docs/claude/finance.md).
+ * mezclados pueden diferir (docs de desarrollo).
  */
 export default function TaxReportDialog({
   isOpen,

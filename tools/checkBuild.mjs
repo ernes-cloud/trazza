@@ -1,11 +1,11 @@
 /**
- * Comprobaciones de un build de despliegue (las usa tools/buildDeploy.mjs; tests en
+ * Comprobaciones de un build de despliegue (tests en
  * tools/checkBuild.test.js). Función pura salvo la lectura de dist/blog.
  *
- * Hasta la 5.ª revisión (2026-10-18) estas comprobaciones eran líneas de SERVIDOR.md
- * que se limitaban a imprimir (`grep AVISO`, `echo artículos…`, `&& echo "BUILD OK"`):
+ * Hasta la 5.ª revisión (2026-10-18) estas comprobaciones eran pasos del plan de
+ * que se limitaban a imprimir avisos:
  * un build con el blog sin prerenderizar (15/18) o sin artículos (16/16) salía con
- * «BUILD OK», y el rsync --delete de c2 habría borrado los artículos del VPS.
+ * «BUILD OK» y el rsync de publicación habría borrado los artículos.
  *
  * Falla si:
  *   - el build salió con código ≠ 0;

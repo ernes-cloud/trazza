@@ -1,9 +1,33 @@
-## Pages
-- [– Trazza](/admindashboard): No description available
-- [Dashboard — Trazza](/dashboard): No description available
-- [Untitled Page](/auth): No description available
-- [Untitled Page](/cartera): No description available
-- [Untitled Page](/expenses): No description available
-- [Untitled Page](/favorites): No description available
-- [Untitled Page](/notifications): No description available
-- [Untitled Page](/rebalancingcalculator): No description available
+# Trazza
+
+> Seguimiento de cartera de inversión multi-broker para residentes en España: acciones, ETF y fondos de varios brókers en una sola vista, rentabilidad real y coste FIFO, con calculadoras fiscales gratuitas y guías de importación.
+
+- [Trazza — Seguimiento de cartera de inversión multi-broker](https://trazza.cloud/): Toda tu cartera en un sitio: importa DeGiro, IBKR, Trading 212 y MyInvestor. Rentabilidad real (TWR), coste FIFO e informe fiscal. Gratis.
+
+## Herramientas gratuitas
+
+- [Calculadora de dividendos netos en España — Trazza](https://trazza.cloud/calculadora-dividendos): Calcula cuánto cobras neto por tus dividendos en España: retención en origen por país, IRPF 2025 por tramos y deducción por doble imposición. Gratis.
+- [Calculadora FIRE: cuánto necesitas y cuándo llegas — Trazza](https://trazza.cloud/calculadora-fire): Calcula tu número FIRE con la regla del 4 % y en cuántos años alcanzas la independencia financiera según tus ahorros, aportación mensual y rentabilidad.
+- [Calculadora de Interés Compuesto — Trazza](https://trazza.cloud/calculadora-interes-compuesto): Calculadora de interés compuesto gratis: simula cómo crece tu inversión con aportaciones periódicas y rentabilidad anual. Gráfica y desglose año a año.
+- [Calculadora de plusvalías: FIFO y regla de 2 meses — Trazza](https://trazza.cloud/calculadora-plusvalias): Calcula gratis y sin registro la ganancia o pérdida de tus ventas de acciones y ETF: método FIFO, comisiones, regla de los dos meses e IRPF 2025.
+- [Calculadora de precio medio de compra — Trazza](https://trazza.cloud/calculadora-precio-medio): Calcula el precio medio de tus acciones con las comisiones dentro y el precio al que recuperas lo invertido. Gratis, sin registro y en tu navegador.
+- [Plusvalías de DEGIRO con tu CSV para la Renta — Trazza](https://trazza.cloud/calculadora-renta-broker): Sube el CSV de transacciones de DEGIRO y calcula gratis en tu navegador la ganancia o pérdida de cada venta: FIFO, comisiones y regla de los dos meses.
+
+## Guías por bróker
+
+- [Cómo declarar inversiones en la Renta por broker — Trazza](https://trazza.cloud/guias): Guías para exportar operaciones de DEGIRO, IBKR, Trading 212, MyInvestor y Binance y declararlas en la Renta: FIFO, dividendos y Modelo 720/721.
+- [Binance: exportar historial y declarar cripto — Trazza](https://trazza.cloud/guias/binance): Binance dejó de operar en España el 1 de julio de 2026. Cómo descargar tu historial y declarar ventas, permutas y staking en la Renta, más el Modelo 721.
+- [DEGIRO: exportar operaciones y declarar en la Renta — Trazza](https://trazza.cloud/guias/degiro): Descarga el Estado de cuenta de DEGIRO, calcula tus ganancias con FIFO y declara ventas, dividendos y retenciones en la Renta. Incluye el Modelo 720.
+- [Interactive Brokers: exportar y declarar en Renta — Trazza](https://trazza.cloud/guias/interactive-brokers): Cómo descargar tu historial de Interactive Brokers (IBKR) y declarar ventas, dividendos, intereses y retenciones en la Renta española. FIFO y Modelo 720.
+- [MyInvestor: exportar movimientos y declarar Renta — Trazza](https://trazza.cloud/guias/myinvestor): MyInvestor es banco español: retiene e informa a Hacienda. Cómo exportar movimientos, revisar el borrador y declarar fondos, traspasos y acciones.
+- [Trading 212: exportar historial y declarar en Renta — Trazza](https://trazza.cloud/guias/trading-212): Cómo exportar el historial de Trading 212 (todas las categorías, año a año) y declarar ventas, dividendos e intereses en la Renta. FIFO, Pies y Modelo 720.
+
+## Blog
+
+- [Blog: inversión, cartera y fiscalidad en España — Trazza](https://trazza.cloud/blog): Artículos sobre inversión, seguimiento de cartera y fiscalidad para el inversor particular en España.
+
+## Legal y contacto
+
+- [Contacto — Trazza](https://trazza.cloud/contact): Escríbenos con dudas, sugerencias o problemas con Trazza. Respondemos personalmente.
+- [Política de Privacidad — Trazza](https://trazza.cloud/privacy): Qué datos trata Trazza, para qué, con qué proveedores y cómo ejercer tus derechos.
+- [Términos de Servicio — Trazza](https://trazza.cloud/terms): Condiciones de uso de Trazza: el servicio, tus responsabilidades y las nuestras.

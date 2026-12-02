@@ -19,7 +19,6 @@ CREATE TABLE IF NOT EXISTS portfolio_metrics_cache (
 
 ALTER TABLE portfolio_metrics_cache ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "pmc_own_user" ON portfolio_metrics_cache;
 CREATE POLICY "pmc_own_user"
   ON portfolio_metrics_cache FOR ALL TO authenticated
   USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());

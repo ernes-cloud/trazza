@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ResponsiveContainer, LineChart, Line, YAxis } from 'recharts';
 import { Flag, Plus, Pencil, Trash2, CheckCircle2, Wallet, CalendarX, RotateCcw } from 'lucide-react';
+import { formatExpenseRowAmount } from '@/services/expenses/amountDisplay.js';
 
 /**
  * List card for purpose-based savings goals (envelope model). Pure presentation:
@@ -16,9 +17,23 @@ import { Flag, Plus, Pencil, Trash2, CheckCircle2, Wallet, CalendarX, RotateCcw 
 const SavingsGoalsCard = ({
   goals = [], balanceSeries = [], availableToAllocate = 0,
   formatMoney, formatPercent = (p) => `${Math.round(p)}%`,
+  preferredCurrency = 'EUR',
+  rates = {},
+  privacyMode = false,
   onAdd, onEdit, onDelete, onAllocate, onToggleComplete,
 }) => {
   const { t } = useTranslation();
+
+  const goalAmount = (amount, currency) => formatExpenseRowAmount(
+    { amount, currency: currency || preferredCurrency, type: 'expense' },
+    {
+      preferredCurrency,
+      rates,
+      signed: false,
+      privacyMode,
+      notConvertibleLabel: t('expenses.no_conversion'),
+    },
+  );
   const [allocEditId, setAllocEditId] = useState(null);
   const [allocInput, setAllocInput] = useState('');
 
@@ -42,12 +57,30 @@ const SavingsGoalsCard = ({
   }, [balanceSeries]);
   const hasProjectedStretch = balanceSeries.some((b) => b.projected);
 
+  const goalChrome = privacyMode
+    ? {
+      title: 'text-sm font-bold text-slate-700 dark:text-white flex items-center gap-2',
+      itemBorder: 'border border-slate-200 dark:border-slate-700/40 rounded-xl p-4',
+      name: 'text-sm font-bold text-slate-700 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0',
+      badgeBg: 'bg-slate-200 dark:bg-slate-700/60',
+      iconHover: 'hover:bg-slate-200 dark:hover:bg-slate-700',
+      held: 'text-slate-700 dark:text-white',
+    }
+    : {
+      title: 'text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2',
+      itemBorder: 'border border-slate-100 dark:border-slate-700/40 rounded-xl p-4',
+      name: 'text-sm font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0',
+      badgeBg: 'bg-slate-100 dark:bg-slate-700/60',
+      iconHover: 'hover:bg-slate-100 dark:hover:bg-slate-700',
+      held: 'text-slate-900 dark:text-white',
+    };
+
   // Renders as an embeddable section (no card chrome) — the caller wraps it in
   // the shared "Objetivos" card next to the annual objective.
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <p className={goalChrome.title}>
           <Flag className="w-4 h-4 text-blue-600" />
           {t('expenses.goals_title')}
           {goals.length > 0 && <span className="text-xs font-semibold text-slate-400">({goals.length})</span>}
@@ -97,16 +130,16 @@ const SavingsGoalsCard = ({
           {goals.map((goal) => {
             const p = goal.progress;
             return (
-              <li key={goal.id} className="border border-slate-100 dark:border-slate-700/40 rounded-xl p-4">
+              <li key={goal.id} className={goalChrome.itemBorder}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                    <p className={goalChrome.name}>
                       <span className="wrap-break-word">{goal.name}</span>
                       {/* Un solo distintivo por meta, por prioridad: cerrada a
                           mano > vencida > conseguida. Dos etiquetas a la vez
                           ("¡Conseguida!" + "Completada") no añaden nada. */}
                       {p.completed ? (
-                        <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/60 rounded-full px-2 py-0.5">
+                        <span className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-300 ${goalChrome.badgeBg} rounded-full px-2 py-0.5`}>
                           <CheckCircle2 className="w-2.5 h-2.5" />
                           {t('expenses.goals_completed_badge')}
                         </span>
@@ -128,21 +161,21 @@ const SavingsGoalsCard = ({
                       {p.isOpen
                         ? t('expenses.goals_envelope_line')
                         : p.hasDeadline
-                          ? t('expenses.goals_target_line', { amount: formatMoney(p.target, 0), date: goal.target_date })
-                          : t('expenses.goals_target_line_no_date', { amount: formatMoney(p.target, 0) })}
+                          ? t('expenses.goals_target_line', { amount: goalAmount(p.target, p.currency || goal.currency), date: goal.target_date })
+                          : t('expenses.goals_target_line_no_date', { amount: goalAmount(p.target, p.currency || goal.currency) })}
                     </p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => onEdit(goal)}
-                      className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] lg:min-w-0 lg:min-h-0 p-2 lg:p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                      className={`inline-flex items-center justify-center min-w-[40px] min-h-[40px] lg:min-w-0 lg:min-h-0 p-2 lg:p-1.5 rounded-lg text-slate-400 hover:text-blue-600 ${goalChrome.iconHover} transition-colors`}
                       aria-label={t('expenses.goals_edit')}
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => onDelete(goal)}
-                      className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] lg:min-w-0 lg:min-h-0 p-2 lg:p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                      className={`inline-flex items-center justify-center min-w-[40px] min-h-[40px] lg:min-w-0 lg:min-h-0 p-2 lg:p-1.5 rounded-lg text-slate-400 hover:text-rose-500 ${goalChrome.iconHover} transition-colors`}
                       aria-label={t('expenses.goals_delete_confirm_title')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -152,7 +185,7 @@ const SavingsGoalsCard = ({
 
                 {/* La barra SOLO existe si hay objetivo. Un sobre libre con una
                     barra al 0% se lee como algo que va mal, cuando va bien. */}
-                {!p.isOpen && (
+                {!p.isOpen && !privacyMode && (
                   <div className="relative h-2.5 rounded-full bg-slate-100 dark:bg-slate-700/60 overflow-hidden mt-3">
                     <div
                       className={`absolute inset-y-0 left-0 rounded-full transition-all ${p.closed ? 'bg-slate-300 dark:bg-slate-600' : p.reached ? 'bg-emerald-500' : 'bg-blue-500'}`}
@@ -164,11 +197,11 @@ const SavingsGoalsCard = ({
                 {/* Si un proyecto ya ha consumido parte del sobre hay que DECIRLO:
                     el saldo baja solo y sin esta línea parecería que se ha
                     perdido dinero. */}
-                {p.spent > 0 && (
+                {p.spent > 0 && !privacyMode && (
                   <p className="text-[11px] text-slate-400 mt-2 font-ledger tabular-nums">
                     {t('expenses.goals_spent_line', {
-                      assigned: formatMoney(p.assigned, 0),
-                      spent: formatMoney(p.spent, 0),
+                      assigned: goalAmount(p.assigned, p.currency || goal.currency),
+                      spent: goalAmount(p.spent, p.currency || goal.currency),
                     })}
                   </p>
                 )}
@@ -191,7 +224,7 @@ const SavingsGoalsCard = ({
                       <span>{t('expenses.goals_completed_on', { date: String(goal.completed_at).split('T')[0] })} · </span>
                     )}
                     {p.released > 0
-                      ? <span className="font-ledger tabular-nums">{t('expenses.goals_released_line', { value: formatMoney(p.released, 0) })}</span>
+                      ? <span className="font-ledger tabular-nums">{t('expenses.goals_released_line', { value: goalAmount(p.released, p.currency || goal.currency) })}</span>
                       : t('expenses.goals_released_none')}
                   </p>
                 )}
@@ -210,10 +243,10 @@ const SavingsGoalsCard = ({
                     {p.closed
                       ? t('expenses.goals_released_label')
                       : p.isOpen ? t('expenses.goals_saved_label') : t('expenses.goals_held_label')}:{' '}
-                    <span className={`font-ledger font-bold ${p.closed ? 'text-slate-400 line-through decoration-slate-300 dark:decoration-slate-600' : 'text-slate-900 dark:text-white'}`}>
-                      {formatMoney(p.closed ? p.released : p.balance, 0)}
+                    <span className={`font-ledger font-bold ${p.closed ? 'text-slate-400 line-through decoration-slate-300 dark:decoration-slate-600' : goalChrome.held}`}>
+                      {goalAmount(p.closed ? p.released : p.balance, p.currency || goal.currency)}
                     </span>
-                    {p.pct !== null && ` (${formatPercent(p.pct)})`}
+                    {p.pct !== null && !privacyMode && ` (${formatPercent(p.pct)})`}
                   </span>
                   {!p.reached && p.neededPerMonth !== null && (
                     <span className="text-xs text-slate-500 dark:text-slate-400 font-ledger tabular-nums">
@@ -248,7 +281,7 @@ const SavingsGoalsCard = ({
                           ? t('expenses.goals_envelope_free')
                           : p.reached
                             ? t('expenses.goals_reached')
-                            : t('expenses.goals_remaining_label', { value: formatMoney(p.remaining, 0) })}
+                            : t('expenses.goals_remaining_label', { value: goalAmount(p.remaining, p.currency || goal.currency) })}
                     </span>
                     <div className="flex items-center gap-3 ml-auto">
                       {/* Asignar solo mientras la meta sigue viva: meter dinero en

@@ -15,6 +15,24 @@ export function effectiveEntryCurrency(currency, preferredCurrency) {
 /**
  * @returns {{ convertible: boolean, value: number|null, original: number, currency: string, preferredCurrency: string }}
  */
+/**
+ * Aggregate conversion: no per-movement rounding (sum raw Decimals, round once at the end).
+ * `rates` = units of `targetCurrency` per 1 unit of source currency.
+ */
+export function convertAmountForAggregate(amount, currency, targetCurrency, rates = {}) {
+  const target = String(targetCurrency || '').trim().toUpperCase() || 'EUR';
+  const cur = effectiveEntryCurrency(currency, targetCurrency);
+  const amt = D(amount);
+  if (cur === target) {
+    return { convertible: true, value: amt };
+  }
+  const rate = rates[cur];
+  if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {
+    return { convertible: false, value: null };
+  }
+  return { convertible: true, value: amt.times(rate) };
+}
+
 export function convertExpenseAmount(amount, currency, preferredCurrency, rates = {}) {
   const pref = String(preferredCurrency || '').trim().toUpperCase();
   const cur = effectiveEntryCurrency(currency, preferredCurrency);
@@ -46,6 +64,8 @@ export function convertExpenseAmount(amount, currency, preferredCurrency, rates 
 }
 
 export function convertEntryForAggregate(entry, fxOpts) {
+  // Known P1 limit: missing preferredCurrency defaults to EUR for presentation.
+  // No exchange rate is invented; a foreign amount without a usable rate is excluded.
   const preferredCurrency = String(fxOpts?.preferredCurrency || '').trim() || 'EUR';
   return convertExpenseAmount(
     entry.amount,

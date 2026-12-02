@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, Pencil, Trash2, Repeat, X } from 'lucide-react';
-import { categoryLabel, computeDayGroups } from '@/services/expenseService';
+import { formatNumber, getCurrencySymbol } from '@/lib/formatters';
+import { categoryLabel, computeDayGroups, formatExpenseRowAmount } from '@/services/expenseService';
 
 /**
  * Movement list grouped by day with search + type/category filters.
@@ -9,7 +10,9 @@ import { categoryLabel, computeDayGroups } from '@/services/expenseService';
  * pseudo-rows included); deletion/edit policy stays with the page.
  * `formatMoney` is the page's privacy-aware formatter.
  */
-const ExpenseList = ({ rows = [], formatMoney, onEdit, onDelete, emptyTitle, emptyHint, fxOpts }) => {
+const ExpenseList = ({
+  rows = [], formatMoney, onEdit, onDelete, onUndoTransfer, emptyTitle, emptyHint, fxOpts, privacyMode = false,
+}) => {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -118,14 +121,36 @@ const ExpenseList = ({ rows = [], formatMoney, onEdit, onDelete, emptyTitle, emp
                           {t('expenses.recurring_badge')}
                         </span>
                       )}
+                      {row.transfer_group_id && (
+                        <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/30 rounded-full px-2 py-0.5">
+                          {t('expenses.transfer_badge')}
+                        </span>
+                      )}
                     </div>
                     {row.notes && <p className="text-xs text-slate-400 truncate">{row.notes}</p>}
                   </div>
                   <span className={`font-ledger text-sm font-bold tabular-nums shrink-0 ${row.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'}`}>
-                    {row.type === 'income' ? '+' : '-'}{formatMoney(row.amount)}
+                    {formatExpenseRowAmount(row, {
+                      ...fxOpts,
+                      formatNumber,
+                      getCurrencySymbol,
+                      notConvertibleLabel: t('expenses.no_conversion'),
+                      privacyMode,
+                      signed: true,
+                    })}
                   </span>
                   {!row.projected && (
                     <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                      {row.transfer_group_id && typeof onUndoTransfer === 'function' && (
+                        <button
+                          type="button"
+                          onClick={() => onUndoTransfer(row)}
+                          className="px-2 py-1 rounded-lg text-[10px] font-bold text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-900/30 transition-colors"
+                          aria-label={t('expenses.transfer_undo')}
+                        >
+                          {t('expenses.transfer_undo')}
+                        </button>
+                      )}
                       <button
                         onClick={() => onEdit(row)}
                         className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] lg:min-w-0 lg:min-h-0 p-2.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"

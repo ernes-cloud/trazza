@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { motionInitial } from '@/lib/prerenderBoot';
 import { TrendingUp, CheckCircle, Send, Loader2 } from 'lucide-react';
-import { getContactEmail } from '@/lib/appContact';
 
 const ContactPage = () => {
   const { t, i18n } = useTranslation();
@@ -144,8 +143,8 @@ const ContactPage = () => {
 
               <p className="text-xs text-slate-500 text-center mt-6">
                 {t('contact.also_email')}{' '}
-                <a href={`mailto:${getContactEmail()}`} className="text-blue-600 hover:underline">
-                  {getContactEmail()}
+                <a href="mailto:hola@trazza.cloud" className="text-blue-600 hover:underline">
+                  hola@trazza.cloud
                 </a>
               </p>
             </>

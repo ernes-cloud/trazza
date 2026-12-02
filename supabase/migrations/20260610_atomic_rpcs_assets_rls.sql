@@ -57,8 +57,6 @@ GRANT EXECUTE ON FUNCTION adjust_position_quantity(UUID, NUMERIC, BOOLEAN) TO au
 --     name is still the ISIN placeholder from a nameless import
 --   * isin / sector / industry / country / asset_class: backfill only when
 --     currently NULL — never overwrite (matches the Dashboard enrichment flow)
-DROP FUNCTION IF EXISTS public.update_asset_market_data(UUID, NUMERIC, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT);
-
 CREATE OR REPLACE FUNCTION update_asset_market_data(
   p_asset_id UUID,
   p_current_price NUMERIC DEFAULT NULL,

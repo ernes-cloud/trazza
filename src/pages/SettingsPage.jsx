@@ -78,10 +78,6 @@ const SettingsPage = () => {
 
   const settings = localSettings ?? dbSettings ?? { preferred_currency: DEFAULT_CURRENCY, eodhd_api_key: '', email_notifications_enabled: true, email_notify_dividends: true, email_notify_earnings: true, email_notify_alerts: true, email_notify_weekly_report: false, expenses_enabled: false };
 
-  const recurringAlerts = normalizeAlertPrefs(settings.recurring_end_alerts);
-  const updateRecurringAlerts = (patch) =>
-    updateField('recurring_end_alerts', { ...recurringAlerts, ...patch });
-
   const saveMutation = useMutation({
     mutationFn: async (payload) => {
       const { error } = await savePreferences(payload);
@@ -98,6 +94,13 @@ const SettingsPage = () => {
   });
 
   const updateField = (field, value) => setLocalSettings(s => ({ ...settings, ...(s || {}), [field]: value }));
+
+  // Aviso de fin de recurrentes. La normalización es la MISMA función que usa el
+  // cron del server, así que UI y aviso no pueden interpretar distinto lo mismo
+  // (un default divergente aquí significaría prometer avisos que no llegan).
+  const recurringAlerts = normalizeAlertPrefs(settings.recurring_end_alerts);
+  const updateRecurringAlerts = (patch) =>
+    updateField('recurring_end_alerts', { ...recurringAlerts, ...patch });
 
   if (isLoading) {
     return (
@@ -240,6 +243,10 @@ const SettingsPage = () => {
 
       </SectionCard>
 
+      {/* El módulo de Gastos está restringido a las cuentas de lib/expensesAccess
+          (puerta única: ExpensesFeatureContext). Para el resto la tarjeta entera
+          no existe: un interruptor que no lleva a ninguna pantalla es peor que
+          no ofrecerlo. */}
       {expensesAllowed && (
       <SectionCard icon={PiggyBank} title={t('settings.features_title')} description={t('settings.features_desc')}>
         <div className="flex items-start justify-between gap-4">
@@ -266,6 +273,10 @@ const SettingsPage = () => {
           </button>
         </div>
 
+        {/* Sub-opción del módulo de Gastos, no un tipo de correo: vive aquí,
+            colgando de su interruptor. El gate mira el valor del FORMULARIO (no
+            el del contexto) para aparecer y desaparecer a la vez que el toggle
+            de arriba, sin esperar a guardar. */}
         {settings.expenses_enabled && (
           <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/50">
             <div className="flex items-start justify-between gap-4">
@@ -304,10 +315,10 @@ const SettingsPage = () => {
                             ? recurringAlerts.leadDays.filter((d) => d !== days)
                             : [...recurringAlerts.leadDays, days].sort((a, b) => b - a),
                         })}
-                        className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                        className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
                           active
-                            ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/30'
-                            : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600'
                         }`}
                       >
                         {t(`settings.recurring_end_lead_${days}`)}
@@ -315,6 +326,8 @@ const SettingsPage = () => {
                     );
                   })}
                 </div>
+                {/* Todas desmarcadas es válido, pero hay que decir qué implica:
+                    el interruptor sigue encendido y no llegaría ningún aviso. */}
                 {recurringAlerts.leadDays.length === 0 && (
                   <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">{t('settings.recurring_end_none_selected')}</p>
                 )}

@@ -13,24 +13,23 @@ function listMountedRoutes(app) {
   return routes.sort();
 }
 
-const REMOVED_ROUTE = 'PATCH /api/admin/users/:userId/plan';
-
 describe('createApp route contract (m-3)', () => {
-  it('mounts the exact 25 method+path contract routes (sin PATCH plan de usuario)', () => {
+  it('mounts the exact 41 method+path contract routes', () => {
     const app = createApp();
-    const all = listMountedRoutes(app);
-    const contract = all.filter((entry) => ![
-      'POST /contact',
-      'GET /share-data/:token',
-      'GET /share/:token',
-      'GET /health',
-    ].includes(entry));
+    const contract = listMountedRoutes(app);
 
     expect(contract).toEqual([
+      'DELETE /api/admin/beta-allowlist/:id',
+      'DELETE /api/admin/blog/:id',
+      'GET /api/admin/beta',
+      'GET /api/admin/beta-allowlist',
+      'GET /api/admin/blog',
+      'GET /api/admin/funnel',
       'GET /api/admin/health',
+      'GET /api/admin/logs',
       'GET /api/admin/parser-candidates',
+      'GET /api/admin/stats',
       'GET /api/admin/users',
-      'GET /api/ai/limits',
       'GET /api/eodhd-secure/*',
       'GET /api/eodhd/*',
       'GET /api/frankfurter/*',
@@ -39,6 +38,15 @@ describe('createApp route contract (m-3)', () => {
       'GET /api/yahoo-profile/:ticker',
       'GET /api/yahoo/*',
       'GET /api/yahoo2/*',
+      'GET /health',
+      'GET /share-data/:token',
+      'GET /share/:token',
+      'PATCH /api/admin/beta/:userId',
+      'PATCH /api/admin/users/:userId/plan',
+      'POST /api/admin/beta-allowlist',
+      'POST /api/admin/blog',
+      'POST /api/admin/blog/:id/notify',
+      'POST /api/admin/force-asset-price',
       'POST /api/admin/run-snapshots',
       'POST /api/analyze-csv',
       'POST /api/analyze-earnings',
@@ -53,7 +61,6 @@ describe('createApp route contract (m-3)', () => {
       'POST /api/validate-import',
       'POST /webhooks/notify',
     ]);
-    expect(contract).toHaveLength(25);
-    expect(contract).not.toContain(REMOVED_ROUTE);
+    expect(contract).toHaveLength(41);
   });
 });

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { createCalendarStore } from './marketCalendar.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { createCalendarStore, buildCalendarPayload } from './marketCalendar.js';
 
 const ROWS = [{ symbol: 'AAPL', exDate: '2026-11-10' }];
 
@@ -56,5 +56,37 @@ describe('createCalendarStore', () => {
     const { get, fetcher } = setup(async () => ROWS);
     expect((await get('splits')).status).toBe(404);
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * E1/E2 · La respuesta de /api/market-calendar/:kind declara si la PLATAFORMA
+ * tiene EODHD configurado (`EODHD_PLATFORM_KEY`). El cliente necesita ese dato
+ * para no disparar un fetch condenado a 403; la clave, obviamente, no viaja.
+ */
+describe('buildCalendarPayload — señal de plataforma EODHD', () => {
+  const ROWS = [{ symbol: 'AAPL', exDate: '2026-11-10' }];
+  const generatedAt = Date.UTC(2026, 11, 1, 8, 0, 0);
+  const originalKey = process.env.EODHD_PLATFORM_KEY;
+
+  afterEach(() => {
+    if (originalKey === undefined) delete process.env.EODHD_PLATFORM_KEY;
+    else process.env.EODHD_PLATFORM_KEY = originalKey;
+  });
+
+  it('E1 · sin EODHD_PLATFORM_KEY informa false junto a rows y generatedAt', () => {
+    delete process.env.EODHD_PLATFORM_KEY;
+    const payload = buildCalendarPayload({ rows: ROWS, generatedAt });
+    expect(payload.rows).toEqual(ROWS);
+    expect(payload.generatedAt).toBe(new Date(generatedAt).toISOString());
+    expect(payload.eodhdPlatformConfigured).toBe(false);
+  });
+
+  it('E2 · con EODHD_PLATFORM_KEY informa true y no filtra la clave', () => {
+    process.env.EODHD_PLATFORM_KEY = 'test-key-123';
+    const payload = buildCalendarPayload({ rows: ROWS, generatedAt });
+    expect(payload.eodhdPlatformConfigured).toBe(true);
+    expect(JSON.stringify(payload)).not.toContain('test-key-123');
+    expect(Object.keys(payload).sort()).toEqual(['eodhdPlatformConfigured', 'generatedAt', 'rows']);
   });
 });

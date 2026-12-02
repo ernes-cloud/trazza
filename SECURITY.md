@@ -13,7 +13,7 @@ We do not provide security fixes for the private Trazza SaaS deployment; this po
 
 Please report security issues **privately** — do not open a public GitHub issue for exploitable bugs.
 
-- Email: **security@example.com** (placeholder — replace with your security contact before public launch)
+- Email: **hola@trazza.cloud**
 - Include: affected component, reproduction steps, impact, and any suggested fix.
 
 We aim to acknowledge reports within **5 business days** and to ship fixes or mitigations as soon as practicable.

@@ -3,21 +3,288 @@ import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import inlineEditPlugin from './plugins/visual-editor/vite-plugin-react-inline-editor.js';
+import editModeDevPlugin from './plugins/visual-editor/vite-plugin-edit-mode.js';
+import iframeRouteRestorationPlugin from './plugins/vite-plugin-iframe-route-restoration.js';
+import selectionModePlugin from './plugins/selection-mode/vite-plugin-selection-mode.js';
 import yahooProfileProxy from './plugins/yahoo-crumb-proxy.js';
 import secureApiProxy from './plugins/secure-api-proxy.js';
+import { sentryVitePlugin } from '@sentry/vite-plugin';
 
-// Versión del build para telemetría del cliente (`errorTelemetry.js`). Se deriva
-// del commit para que no dependa de que alguien suba un número a mano.
+const isDev = process.env.NODE_ENV !== 'production';
+
+// ── Sourcemaps para Sentry ───────────────────────────────────────────────────
+// Sin ellos, un fallo en producción llega como `a.b is not a function` en
+// `index-1a3759f6.js:1:48213` — que era LA razón de traer Sentry, así que sin
+// esto la integración está a medias.
+//
+// ⚠️ `vite.config.js` NO carga el `.env` (no usa dotenv ni loadEnv). Por eso
+// `SENTRY_AUTH_TOKEN` tiene que venir del SHELL o del CI, nunca de un fichero.
+// Que sea así es además lo correcto: es un secreto de escritura sobre la
+// organización, no una clave pública como el DSN.
+//
+// Sin token no se generan sourcemaps NI se sube nada. Deliberado: generarlos
+// sin subirlos solo serviría para publicar el código fuente en `dist/`.
+const SENTRY_AUTH_TOKEN = process.env.SENTRY_AUTH_TOKEN;
+const uploadSourcemaps = !isDev && !!SENTRY_AUTH_TOKEN;
+
+// El release identifica el DESPLIEGUE: es lo que permite ver "este fallo
+// apareció en tal versión" y darlo por resuelto en la siguiente. Se deriva del
+// commit para que no dependa de que alguien se acuerde de subir un número.
+//
+// Ojo, NO es lo que empareja un evento con su sourcemap: de eso se encargan los
+// Debug IDs, que el plugin inyecta solo en el bundle y en el mapa. Por eso el
+// desminificado funciona aunque el release quede vacío — no "arregles" esto
+// pensando que el release es obligatorio para los stacks.
+//
+// El MISMO valor va al plugin y, vía `define`, al SDK del cliente: si
+// divergieran, Sentry mostraría eventos de una versión que nunca se anunció.
 function resolveRelease() {
   if (process.env.VITE_APP_VERSION) return process.env.VITE_APP_VERSION;
   try {
+    // `execSync` en tiempo de config es aceptable: corre una vez por build.
+    // Importado ARRIBA, no con require(): este fichero es ESM
+    // (`"type": "module"` en package.json) y `require` no existe. Con el
+    // require, el catch de abajo se tragaba el ReferenceError y el release
+    // salía vacío sin que nada lo dijera.
     return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
       .toString().trim();
   } catch {
+    // Sin git (contenedor de build, tarball) el release queda vacío y no pasa
+    // nada: los Debug IDs siguen desminificando.
     return undefined;
   }
 }
 const RELEASE = resolveRelease();
+
+const configHorizonsViteErrorHandler = `
+const observer = new MutationObserver((mutations) => {
+	for (const mutation of mutations) {
+		for (const addedNode of mutation.addedNodes) {
+			if (
+				addedNode.nodeType === Node.ELEMENT_NODE &&
+				(
+					addedNode.tagName?.toLowerCase() === 'vite-error-overlay' ||
+					addedNode.classList?.contains('backdrop')
+				)
+			) {
+				handleViteOverlay(addedNode);
+			}
+		}
+	}
+});
+
+observer.observe(document.documentElement, {
+	childList: true,
+	subtree: true
+});
+
+function handleViteOverlay(node) {
+	if (!node.shadowRoot) {
+		return;
+	}
+
+	const backdrop = node.shadowRoot.querySelector('.backdrop');
+
+	if (backdrop) {
+		const overlayHtml = backdrop.outerHTML;
+		const parser = new DOMParser();
+		const doc = parser.parseFromString(overlayHtml, 'text/html');
+		const messageBodyElement = doc.querySelector('.message-body');
+		const fileElement = doc.querySelector('.file');
+		const messageText = messageBodyElement ? messageBodyElement.textContent.trim() : '';
+		const fileText = fileElement ? fileElement.textContent.trim() : '';
+		const error = messageText + (fileText ? ' File:' + fileText : '');
+
+		window.parent.postMessage({
+			type: 'horizons-vite-error',
+			error,
+		}, '*');
+	}
+}
+`;
+
+const configHorizonsRuntimeErrorHandler = `
+window.onerror = (message, source, lineno, colno, errorObj) => {
+	const errorDetails = errorObj ? JSON.stringify({
+		name: errorObj.name,
+		message: errorObj.message,
+		stack: errorObj.stack,
+		source,
+		lineno,
+		colno,
+	}) : null;
+
+	window.parent.postMessage({
+		type: 'horizons-runtime-error',
+		message,
+		error: errorDetails
+	}, '*');
+};
+`;
+
+const configHorizonsConsoleErrroHandler = `
+const originalConsoleError = console.error;
+console.error = function(...args) {
+	originalConsoleError.apply(console, args);
+
+	let errorString = '';
+
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i];
+		if (arg instanceof Error) {
+			errorString = arg.stack || \`\${arg.name}: \${arg.message}\`;
+			break;
+		}
+	}
+
+	if (!errorString) {
+		errorString = args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : String(arg)).join(' ');
+	}
+
+	window.parent.postMessage({
+		type: 'horizons-console-error',
+		error: errorString
+	}, '*');
+};
+`;
+
+const configWindowFetchMonkeyPatch = `
+const originalFetch = window.fetch;
+
+window.fetch = function(...args) {
+	const url = args[0] instanceof Request ? args[0].url : args[0];
+
+	// Skip WebSocket URLs
+	if (url.startsWith('ws:') || url.startsWith('wss:')) {
+		return originalFetch.apply(this, args);
+	}
+
+	return originalFetch.apply(this, args)
+		.then(async response => {
+			const contentType = response.headers.get('Content-Type') || '';
+
+			// Exclude HTML document responses
+			const isDocumentResponse =
+				contentType.includes('text/html') ||
+				contentType.includes('application/xhtml+xml');
+
+			if (!response.ok && !isDocumentResponse) {
+					const responseClone = response.clone();
+					const errorFromRes = await responseClone.text();
+					const requestUrl = response.url;
+					console.error(\`Fetch error from \${requestUrl}: \${errorFromRes}\`);
+			}
+
+			return response;
+		})
+		.catch(error => {
+			if (!url.match(/\.html?$/i)) {
+				console.error(error);
+			}
+
+			throw error;
+		});
+};
+`;
+
+const configNavigationHandler = `
+if (window.navigation && window.self !== window.top) {
+	window.navigation.addEventListener('navigate', (event) => {
+		const url = event.destination.url;
+
+		try {
+			const destinationUrl = new URL(url);
+			const destinationOrigin = destinationUrl.origin;
+			const currentOrigin = window.location.origin;
+
+			if (destinationOrigin === currentOrigin) {
+				return;
+			}
+		} catch (error) {
+			return;
+		}
+
+		window.parent.postMessage({
+			type: 'horizons-navigation-error',
+			url,
+		}, '*');
+	});
+}
+`;
+
+const addTransformIndexHtml = {
+	name: 'add-transform-index-html',
+	// Solo en `npm run dev`. Son los scripts del editor de Hostinger Horizons
+	// (reenvían cada error y cada fetch fallido a window.parent con
+	// postMessage '*'): fuera de ese iframe no los escucha nadie, y en
+	// producción eran ~5 KB de JS inline en el <head> de cada página, delante
+	// del contenido que lee un buscador (auditoría SEO 2026-10-03).
+	apply: 'serve',
+	transformIndexHtml(html) {
+		const tags = [
+			{
+				tag: 'script',
+				attrs: { type: 'module' },
+				children: configHorizonsRuntimeErrorHandler,
+				injectTo: 'head',
+			},
+			{
+				tag: 'script',
+				attrs: { type: 'module' },
+				children: configHorizonsViteErrorHandler,
+				injectTo: 'head',
+			},
+			{
+				tag: 'script',
+				attrs: { type: 'module' },
+				children: configHorizonsConsoleErrroHandler,
+				injectTo: 'head',
+			},
+			{
+				tag: 'script',
+				attrs: { type: 'module' },
+				children: configWindowFetchMonkeyPatch,
+				injectTo: 'head',
+			},
+			{
+				tag: 'script',
+				attrs: { type: 'module' },
+				children: configNavigationHandler,
+				injectTo: 'head',
+			},
+		];
+
+		if (!isDev && process.env.TEMPLATE_BANNER_SCRIPT_URL && process.env.TEMPLATE_REDIRECT_URL) {
+			tags.push(
+				{
+					tag: 'script',
+					attrs: {
+						src: process.env.TEMPLATE_BANNER_SCRIPT_URL,
+						'template-redirect-url': process.env.TEMPLATE_REDIRECT_URL,
+					},
+					injectTo: 'head',
+				}
+			);
+		}
+
+		return {
+			html,
+			tags,
+		};
+	},
+};
+
+// Aquí la plantilla de Hostinger Horizons traía `console.warn = () => { };`.
+// Se quitó el 2026-10-18: la config se carga DENTRO del proceso que la usa
+// (`vite build`, y el preview() de tools/prerender.mjs), así que dejaba mudo todo
+// console.warn de ese proceso: los avisos de Vite y Rollup (el logger de Vite
+// escribe con console.warn), los AVISO del prerender y el errorHandler de Sentry
+// de abajo. La misma plantilla traía un customLogger que descartaba EN BLOQUE los
+// errores con "CssSyntaxError: [postcss]" (un CSS roto compilaba sin decir nada);
+// se quitó también: Vite usa su logger por defecto. Si algún aviso concreto
+// molesta, se filtra con un customLogger por su mensaje exacto, nunca en bloque.
+// Lo protege tools/viteConfig.test.js.
 
 /** Vite 4 escribe dist/manifest.json; el test de presupuesto (Vite 5) lee dist/.vite/. */
 function mirrorManifestToDotVite() {
@@ -84,7 +351,6 @@ const EXPRESS_API_PATHS = [
 	'/api/ticker-mappings',
 	'/api/assets',
 	'/api/log-error',
-	'/api/ai',
 	'/api/admin',
 	'/api/contact',
 	'/webhooks',
@@ -92,6 +358,9 @@ const EXPRESS_API_PATHS = [
 ];
 
 export function resolveApiServerTarget({ command, mode, env = process.env } = {}) {
+	// Sin fallback al puerto 4000 de localhost: en el VPS es el Express de
+	// PRODUCCIÓN, y un `vite`/smoke sin variable podría escribir en él. Solo el
+	// dev server (serve + development) exige esta variable.
 	const url = env.VITE_VALIDATION_SERVER_URL;
 	if (url) return url;
 	if (command === 'serve' && mode === 'development') {
@@ -117,12 +386,36 @@ export function expressApiProxy(env = process.env) {
 
 export default defineConfig({
 	plugins: [
+		...(isDev ? [inlineEditPlugin(), editModeDevPlugin(), iframeRouteRestorationPlugin(), selectionModePlugin()] : []),
 		react(),
+		addTransformIndexHtml,
 		yahooProfileProxy(),
 		secureApiProxy(),
 		mirrorManifestToDotVite(),
 		preloadAppChunk(),
 		expressApiProxy(),
+		// Va el ÚLTIMO: necesita los bundles ya generados para subir sus mapas.
+		...(uploadSourcemaps ? [sentryVitePlugin({
+			org: 'trazza-ai',
+			project: 'trazza-web',
+			authToken: SENTRY_AUTH_TOKEN,
+			// Organización en la región alemana: sin esta URL el plugin apunta
+			// por defecto a la de EE.UU. y la subida falla con un 404.
+			url: 'https://de.sentry.io',
+			release: RELEASE ? { name: RELEASE } : undefined,
+			sourcemaps: {
+				// 🔒 Se BORRAN de dist/ después de subirlos. Sin esto, nginx
+				// sirve los .map junto al bundle y cualquiera se descarga el
+				// código fuente entero de la plataforma. Sentry los conserva
+				// de su lado, que es donde hacen falta.
+				filesToDeleteAfterUpload: ['./dist/**/*.map'],
+			},
+			// El build no debe caerse porque Sentry esté caído o el token haya
+			// caducado: se pierde el desminificado, no el despliegue.
+			errorHandler: (err) => {
+				console.warn('[sentry-vite-plugin] subida de sourcemaps fallida:', err.message);
+			},
+		})] : []),
 	],
 	server: {
 		cors: true,
@@ -183,14 +476,36 @@ export default defineConfig({
 			'react-style-singleton': path.resolve(__dirname, './src/lib/cspStyleSingleton.js'),
 		},
 	},
+	// El release se inyecta aquí porque lo calcula esta config (del commit de
+	// git), no el entorno: `import.meta.env.VITE_*` solo recoge variables que
+	// ya existan en el shell, así que sin este `define` el SDK se quedaría sin
+	// versión aunque el plugin sí la anunciara.
 	define: {
 		'import.meta.env.VITE_APP_VERSION': JSON.stringify(RELEASE ?? ''),
 	},
 	build: {
-		sourcemap: false,
+		// 'hidden' y no `true`: genera los .map (que el plugin sube y luego
+		// borra) pero NO escribe el comentario `//# sourceMappingURL=` en los
+		// bundles. Con `true` los 92 ficheros de dist/ quedaban apuntando a
+		// mapas ya borrados, así que cada navegador con devtools abierto pedía
+		// 92 ficheros y se llevaba 92 respuestas 404. Sin token ni se generan.
+		sourcemap: uploadSourcemaps ? 'hidden' : false,
+		// manifest: tools/bundleBudget.test.js mide el entry de `/` y su grafo.
 		manifest: true,
 		rollupOptions: {
+			external: [
+				'@babel/parser',
+				'@babel/traverse',
+				'@babel/generator',
+				'@babel/types'
+			],
 			output: {
+				// Vendors pesados fuera del entry de las páginas públicas (M-C).
+				// React+scheduler van JUNTOS en vendor-react (partir react de
+				// react-dom dejó createContext undefined; medido en E2E /auth).
+				// Los helpers de Vite (preload/commonjs) tienen chunk propio:
+				// si caen en vendor-supabase, el entry de / lo importa y el
+				// presupuesto «sin supabase» miente.
 				manualChunks(id) {
 					const norm = id.replace(/\\/g, '/');
 					if (norm.includes('/locales/es.public.json')) {
@@ -217,6 +532,9 @@ export default defineConfig({
 					}
 					if (norm.includes('node_modules/framer-motion')) {
 						return 'vendor-motion';
+					}
+					if (norm.includes('node_modules/@sentry/')) {
+						return 'vendor-sentry';
 					}
 				},
 			},

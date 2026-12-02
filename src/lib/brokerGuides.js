@@ -8,7 +8,7 @@
  * cambiar la normativa o un broker (Binance dejó España el 1-jul-2026), se
  * revisan los textos y `GUIDES_UPDATED`.
  */
-export const GUIDES_UPDATED = '2026-10-17';
+export const GUIDES_UPDATED = '2026-11-16';
 
 export const BROKER_GUIDES = [
   { slug: 'degiro', key: 'degiro', name: 'DEGIRO' },

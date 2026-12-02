@@ -12,7 +12,6 @@ ALTER TABLE transactions ADD CONSTRAINT transactions_transaction_type_check
 
 -- recompute_cash_balance must also count TRANSFER rows (deposits/withdrawals on the
 -- cash position) as cash effects, now that they can actually be stored.
--- grant-exempt: service_role
 CREATE OR REPLACE FUNCTION recompute_cash_balance(
   p_cash_position_id UUID,
   p_apply BOOLEAN DEFAULT false
@@ -78,6 +77,3 @@ BEGIN
   RETURN v_balance;
 END;
 $$;
-
-REVOKE ALL ON FUNCTION public.recompute_cash_balance(uuid, boolean) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.recompute_cash_balance(uuid, boolean) TO service_role;

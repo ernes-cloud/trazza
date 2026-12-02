@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/api/yahoo/:path*",        "destination": "/api/yahoo" },
+    { "source": "/api/yahoo2/:path*",       "destination": "/api/yahoo2" },
+    { "source": "/api/eodhd/:path*",        "destination": "/api/eodhd" },
+    { "source": "/api/nasdaq/:path*",       "destination": "/api/nasdaq" },
+    { "source": "/api/frankfurter/:path*",  "destination": "/api/frankfurter" },
+    { "source": "/api/yahoo-profile/:path*", "destination": "/api/yahoo-profile" },
+    { "source": "/api/eodhd-secure/:path*", "destination": "/api/eodhd-secure" }
+  ]
+}

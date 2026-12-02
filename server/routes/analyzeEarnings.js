@@ -17,7 +17,6 @@ import { addLog } from '../lib/logBuffer.js';
 import { sanitizeEarningsPayload, buildEarningsPrompt } from '../prompts/earningsAnalysis.js';
 import { TEXT_MODEL } from '../lib/groqModels.js';
 import { narrativeParams, isTruncated } from '../lib/groqNarrative.js';
-import { respondIfAiNotConfigured } from '../lib/aiRouteGate.js';
 
 const MODEL = TEXT_MODEL;
 
@@ -28,7 +27,6 @@ export async function analyzeEarnings(req, res) {
   if (!payload) {
     return res.status(400).json({ error: 'ticker is required' });
   }
-  if (respondIfAiNotConfigured(req, res)) return;
 
   const { system, user, published } = buildEarningsPrompt(payload);
 

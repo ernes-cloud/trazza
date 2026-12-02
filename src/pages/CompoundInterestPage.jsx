@@ -6,7 +6,7 @@ import PublicToolShell from '@/components/public/PublicToolShell';
 /* La estructura de la página (cabecera, titular, explicación, llamada al
    registro, otras calculadoras y pie) es común a todas las herramientas
    públicas: vive en PublicToolShell. El canonical lo pone SeoHead con la URL
-   de example.com (antes apuntaba a https://trazza.app/…, otra web). */
+   de trazza.cloud (antes apuntaba a https://trazza.app/…, otra web). */
 const CompoundInterestPage = () => {
   const { user } = useSupabaseAuth();
 

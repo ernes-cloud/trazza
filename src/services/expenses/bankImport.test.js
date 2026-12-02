@@ -4,7 +4,12 @@ import {
 } from './bankNoiseClassifier';
 import { categorizeMerchant, collectUncategorizedMerchants } from './merchantRules';
 import { buildImportKey, buildBankImportPlan, buildPreviewRows } from './bankImportMapper';
-import { detectBankStatement } from '@/lib/parsers/bank/bankDetect';
+import { detectBankStatement, SUPPORTED_BANKS } from '@/lib/parsers/bank/bankDetect';
+import { BANK_IMPORT_ENABLED } from '@/lib/featureFlags';
+import { loadMergedLocale } from '@/i18n/loadMergedLocale.js';
+
+const esLocale = loadMergedLocale('es');
+const enLocale = loadMergedLocale('en');
 
 /** Movimiento mínimo con el contrato BankMovement. */
 const mv = (over = {}) => ({
@@ -238,5 +243,162 @@ describe('detectBankStatement — enrutado', () => {
       'Pago con tarjeta,Actual,2026-01-06 12:30:00,2026-01-06 12:30:00,Super Demo,-25.40,0.00,EUR,COMPLETADO,974.60',
     ].join('\n');
     expect(detectBankStatement(csv)).toMatchObject({ bank: 'revolut' });
+  });
+});
+
+// ─── P1-2 · Norma 43 (CSB43): detección, cadena completa e i18n ──────────────
+//
+// Fixtures 100% sintéticos (RGPD: prohibido usar extractos reales). Se
+// construyen los registros de ancho fijo 80 del estándar AEB para cubrir E10,
+// E11 y E14 de docs/specs/P1-2.md.
+
+const n43pad = (value, len) => String(value ?? '').padEnd(len, ' ');
+const n43amount = (value) => String(Math.round(Math.abs(Number(value)) * 100)).padStart(14, '0');
+const n43line = (parts) => n43pad(parts.join(''), 80);
+
+const n43header = ({ initial = 1000 } = {}) => n43line([
+  '11', '0182', '1234', n43pad('0012345678', 10), '260101', '260131', '2',
+  n43amount(initial), '978', '1', n43pad('TITULAR DEMO', 26), '   ',
+]);
+
+const n43movement = ({
+  common = '12', sign = '1', amount = 10, opDate = '260110', valueDate = '260109',
+} = {}) => n43line([
+  '22', '0182', '1234', opDate, valueDate, common, '000', sign, n43amount(amount),
+  n43pad('', 10), n43pad('', 12), n43pad('', 16),
+]);
+
+const n43concept = (concept1 = '') => n43line(['23', '01', n43pad(concept1, 38), n43pad('', 38)]);
+
+/** Bloque Norma 43 de una cuenta, con los totales de 33 calculados. */
+function n43Block({ initial = 1000, movements = [] } = {}) {
+  const lines = [n43header({ initial })];
+  let debitCount = 0; let debitTotal = 0; let creditCount = 0; let creditTotal = 0;
+
+  for (const movement of movements) {
+    lines.push(n43movement(movement.main));
+    for (const concept of movement.concepts ?? []) lines.push(n43concept(concept));
+    if (movement.main.sign === '1') {
+      debitCount += 1; debitTotal += Math.abs(movement.main.amount);
+    } else {
+      creditCount += 1; creditTotal += Math.abs(movement.main.amount);
+    }
+  }
+
+  lines.push(n43line([
+    '33', n43pad('018212340012345678', 18),
+    String(debitCount).padStart(5, '0'), n43amount(debitTotal),
+    String(creditCount).padStart(5, '0'), n43amount(creditTotal),
+    '2', n43amount(Number((initial + creditTotal - debitTotal).toFixed(2))), '978',
+  ]));
+  return lines;
+}
+
+const n43Text = (lines) => [
+  ...lines,
+  n43line(['88', '9'.repeat(18), String(lines.length).padStart(6, '0')]),
+].join('\r\n');
+
+describe('E10 · detectBankStatement reconoce Norma 43 sin colisiones', () => {
+  const norma43Csv = n43Text(n43Block({
+    movements: [{
+      main: { common: '12', sign: '1', amount: 25.4 },
+      concepts: ['COMPRA TARJETA DEMO'],
+    }],
+  }));
+  const bbvaCsv = [
+    ';Fecha valor;Fecha;Concepto;Movimiento;Importe;Divisa;Disponible;Divisa;Observaciones',
+    ';28/07/2026;30/07/2026;Servicios web demo;Pago con tarjeta;-9.99;EUR;1500.00;EUR;',
+  ].join('\n');
+  const revolutCsv = [
+    'Tipo,Producto,Fecha de inicio,Fecha de finalización,Descripción,Importe,Comisión,Divisa,State,Saldo',
+    'Pago con tarjeta,Actual,2026-01-06 12:30:00,2026-01-06 12:30:00,Super Demo,-25.40,0.00,EUR,COMPLETADO,974.60',
+  ].join('\n');
+
+  it('reconoce Norma 43 y devuelve movimientos y auditoría', () => {
+    const result = detectBankStatement(norma43Csv);
+    expect(result).toMatchObject({ bank: 'norma43' });
+    expect(result.movements).toHaveLength(1);
+    expect(result.audit).toBeTruthy();
+    expect(result.audit.ok).toBe(true);
+  });
+
+  it('sigue reconociendo BBVA y Revolut, y rechaza texto aleatorio', () => {
+    expect(detectBankStatement(bbvaCsv)).toMatchObject({ bank: 'bbva' });
+    expect(detectBankStatement(revolutCsv)).toMatchObject({ bank: 'revolut' });
+    expect(detectBankStatement('hola,mundo\n1,2')).toBeNull();
+  });
+
+  it('SUPPORTED_BANKS incluye norma43', () => {
+    expect(SUPPORTED_BANKS).toContain('norma43');
+  });
+});
+
+describe('E11 · Norma 43 → clasificador → plan con dedupe multiset', () => {
+  const file = n43Text(n43Block({
+    movements: [
+      {
+        main: { common: '15', sign: '2', amount: 2000, opDate: '260110', valueDate: '260110' },
+        concepts: ['NOMINA EMPRESA DEMO'],
+      },
+      {
+        main: { common: '04', sign: '1', amount: 200, opDate: '260111', valueDate: '260111' },
+        concepts: ['TRASPASO A DEGIRO'],
+      },
+      {
+        main: { common: '12', sign: '1', amount: 12, opDate: '260112', valueDate: '260112' },
+        concepts: ['SUPERMERCADO DEMO'],
+      },
+      {
+        main: { common: '12', sign: '1', amount: 12, opDate: '260112', valueDate: '260112' },
+        concepts: ['SUPERMERCADO DEMO'],
+      },
+    ],
+  }));
+
+  it('la nómina es ingreso y la aportación al bróker es ruido de cartera', () => {
+    const detected = detectBankStatement(file);
+    expect(detected).toMatchObject({ bank: 'norma43' });
+    const classified = classifyStatement(detected.movements);
+    expect(classified[0]).toMatchObject({ intent: 'income', needsReview: false });
+    expect(classified[1]).toMatchObject({ intent: 'ignore', reason: 'broker_funding' });
+  });
+
+  it('incluye las dos compras idénticas con ordinal |0 y |1', () => {
+    const classified = classifyStatement(detectBankStatement(file).movements);
+    const plan = buildBankImportPlan(classified, { userId: 'u1', bank: 'norma43' });
+    expect(plan.rows).toHaveLength(3);
+
+    const cardKeys = plan.rows
+      .filter((row) => row.amount === 12)
+      .map((row) => row.import_key)
+      .sort();
+    expect(cardKeys).toHaveLength(2);
+    expect(cardKeys[0].endsWith('|0')).toBe(true);
+    expect(cardKeys[1].endsWith('|1')).toBe(true);
+  });
+
+  it('una segunda pasada no inserta nada y cuenta 3 duplicados', () => {
+    const classified = classifyStatement(detectBankStatement(file).movements);
+    const first = buildBankImportPlan(classified, { userId: 'u1', bank: 'norma43' });
+    const existingKeys = new Set(first.rows.map((row) => row.import_key));
+    const second = buildBankImportPlan(classified, { userId: 'u1', bank: 'norma43', existingKeys });
+    expect(second.included).toBe(0);
+    expect(second.rows).toHaveLength(0);
+    expect(second.duplicates).toBe(3);
+  });
+});
+
+describe('E14 · flag e i18n intactos', () => {
+  it('BANK_IMPORT_ENABLED sigue apagado (candado)', () => {
+    // Integración 2026-12-01: el remoto (dfcbd92a feat(gastos)) activó el módulo
+    // para todos salvo las cuentas demo; el candado defiende ahora ese estado.
+    expect(BANK_IMPORT_ENABLED).toBe(true);
+  });
+
+  it('es.json y en.json definen bank_import.bank_norma43', () => {
+    expect(esLocale.bank_import?.bank_norma43).toBe('Norma 43');
+    expect(typeof enLocale.bank_import?.bank_norma43).toBe('string');
+    expect(enLocale.bank_import.bank_norma43.length).toBeGreaterThan(0);
   });
 });

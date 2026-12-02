@@ -4,7 +4,7 @@
     "description": "Plataforma completa de gestión de inversiones."
   },
   "blog": {
-    "page_title": "Blog — Trazza",
+    "page_title": "Blog: inversión, cartera y fiscalidad en España — Trazza",
     "meta_description": "Artículos sobre inversión, seguimiento de cartera y fiscalidad para el inversor particular en España.",
     "title": "Blog",
     "subtitle": "Novedades, mejoras y correcciones de Trazza.",
@@ -17,7 +17,7 @@
   },
   "landing": {
     "title": "Trazza — Seguimiento de cartera de inversión multi-broker",
-    "meta_description": "Sigue toda tu cartera de inversión en un solo sitio: importa DeGiro, Trading 212, Interactive Brokers, MyInvestor y más. Rentabilidad real (TWR), coste FIFO, rebalanceo e informe fiscal. Gratis.",
+    "meta_description": "Toda tu cartera en un sitio: importa DeGiro, IBKR, Trading 212 y MyInvestor. Rentabilidad real (TWR), coste FIFO e informe fiscal. Gratis.",
     "sign_in": "Iniciar sesión",
     "get_started": "Crear cuenta gratis",
     "hero_badge": "Portfolio tracking para inversores serios",
@@ -94,6 +94,7 @@
     "feat_8_body": "Ganancias y pérdidas realizadas FIFO por año fiscal, dividendos y comisiones — con export CSV listo para tu gestor.",
     "feat_9_title": "Simulador histórico",
     "feat_9_body": "¿Y si hubieras invertido distinto? Simula DCA y rebalanceo con datos reales de mercado y métricas de riesgo.",
+    "pricing_title": "Precio simple y honesto",
     "pricing_subtitle": "Sin tarjeta de crédito. Sin sorpresas.",
     "pricing_price": "0€",
     "pricing_period": "/mes",
@@ -125,6 +126,7 @@
     "eyebrow_calc": "Simulador",
     "eyebrow_security": "Seguridad",
     "eyebrow_faq": "Preguntas",
+    "eyebrow_pricing": "Precio",
     "method_lead": "Rentabilidad simple frente a TWR",
     "method_quote": "La rentabilidad simple se infla con cada aportación que haces. El TWR la neutraliza y mide solo tus decisiones — la misma vara con la que los fondos reportan resultados.",
     "method_note": "Es matemática, no marketing. Por eso aquí no verás testimonios inventados ni cifras de relleno: solo el método.",
@@ -143,7 +145,7 @@
     "security_3_body": "Tu información financiera es tuya. No la vendemos ni compartimos con terceros. Nunca.",
     "faq_title": "Preguntas frecuentes",
     "faq_0_q": "¿Trazza es realmente gratis?",
-    "faq_0_a": "Sí, completamente gratis durante la beta. Sin tarjeta de crédito, sin sorpresas. Cuando salgamos de beta seguirá habiendo una versión gratuita con las funciones principales.",
+    "faq_0_a": "Sí, completamente gratis durante la beta. Sin tarjeta de crédito, sin sorpresas. Cuando salgamos de beta habrá un plan gratuito con las funciones principales.",
     "faq_1_q": "¿Qué brokers soporta?",
     "faq_1_a": "DeGiro, Trading 212, Interactive Brokers (IBKR) y MyInvestor tienen import directo: eliges el broker, subes su exportación y se procesa con su parser nativo. Los exports de Binance también se reconocen automáticamente al pegarlos o arrastrarlos, sin gastar cuota de IA. Y con cualquier otro broker funciona la importación por IA: pega el texto, una captura o un PDF y la IA lo estructura por ti.",
     "faq_2_q": "¿Cómo funciona la importación?",
@@ -173,11 +175,14 @@
     "footer_dividends": "Dividendos",
     "footer_fire": "FIRE",
     "footer_guides": "Guías por broker",
-    "footer_capital_gains": "Calculadora de plusvalías"
+    "footer_capital_gains": "Calculadora de plusvalías",
+    "footer_renta": "Renta desde DEGIRO",
+    "footer_nav": "Enlaces del sitio",
+    "footer_avg": "Precio medio de compra"
   },
   "calc_page": {
     "title": "Calculadora de Interés Compuesto — Trazza",
-    "meta": "Calculadora de interés compuesto gratuita: simula cuánto crece tu inversión con aportaciones periódicas, interés compuesto y rentabilidad anual. Gráfica y desglose año a año.",
+    "meta": "Calculadora de interés compuesto gratis: simula cómo crece tu inversión con aportaciones periódicas y rentabilidad anual. Gráfica y desglose año a año.",
     "eyebrow": "Herramienta gratuita",
     "h1": "Calculadora de interés compuesto",
     "intro": "Simula el crecimiento de tu inversión con el poder del interés compuesto. Ajusta el capital inicial, la aportación periódica, la rentabilidad anual y el plazo, y mira cómo se acumula año a año.",
@@ -195,11 +200,12 @@
     "dividends": "Calculadora de dividendos",
     "fire": "Calculadora FIRE",
     "capital_gains": "Calculadora de plusvalías",
-    "broker_csv": "Renta desde el CSV de DEGIRO"
+    "broker_csv": "Renta desde el CSV de DEGIRO",
+    "avg": "Calculadora de precio medio"
   },
   "div_calc": {
-    "title": "Calculadora de dividendos: cuánto cobras neto en España — Trazza",
-    "meta": "Calcula cuánto cobras de verdad por tus dividendos siendo residente en España: retención en origen por país, IRPF de 2025 por tramos y deducción por doble imposición. Gratis.",
+    "title": "Calculadora de dividendos netos en España — Trazza",
+    "meta": "Calcula cuánto cobras neto por tus dividendos en España: retención en origen por país, IRPF 2025 por tramos y deducción por doble imposición. Gratis.",
     "back": "Volver al inicio",
     "eyebrow": "Herramienta gratuita",
     "h1": "Calculadora de dividendos",
@@ -238,7 +244,7 @@
   },
   "fire_calc": {
     "title": "Calculadora FIRE: cuánto necesitas y cuándo llegas — Trazza",
-    "meta": "Calcula tu número FIRE con la regla del 4 % y en cuántos años alcanzas la independencia financiera según tus ahorros, tu aportación mensual y la rentabilidad. Gratis.",
+    "meta": "Calcula tu número FIRE con la regla del 4 % y en cuántos años alcanzas la independencia financiera según tus ahorros, aportación mensual y rentabilidad.",
     "back": "Volver al inicio",
     "eyebrow": "Herramienta gratuita",
     "h1": "Calculadora FIRE",
@@ -284,7 +290,7 @@
     "subtitle": "Gestión Profesional de Cartera",
     "email_label": "Correo electrónico",
     "password_label": "Contraseña",
-    "email_placeholder": "tu@example.com",
+    "email_placeholder": "tu@email.com",
     "password_placeholder": "••••••••",
     "btn_processing": "Procesando...",
     "btn_signup": "Crear cuenta",
@@ -424,9 +430,11 @@
     "third_l3_text": "cotizaciones y datos de mercado. Solo reciben el identificador del activo (el ticker) — nunca tus importes, tus posiciones ni tus datos personales.",
     "third_l4_label": "Resend (Unión Europea):",
     "third_l4_text": "envío de los avisos por email. Recibe tu dirección de correo y el contenido del aviso, únicamente para entregarlo. Los datos se procesan en servidores de la Unión Europea (Irlanda). No usamos plataformas de marketing ni cedemos tu dirección a listas de terceros.",
+    "third_l5_label": "Sentry (Unión Europea):",
+    "third_l5_text": "registro de errores técnicos. Cuando algo falla en la aplicación recibe el mensaje del error y la traza del código, junto con la página en la que ocurrió, el navegador que usabas y tu ubicación aproximada (país y ciudad). No almacena tu dirección IP, ni tu identidad, ni datos de tu cartera, y las direcciones se anonimizan antes de enviarse. Los datos se procesan en servidores de la Unión Europea.",
     "third_note": "Las funciones de inteligencia artificial son opcionales: el resto de la plataforma funciona sin usarlas.",
     "s6_title": "7. Conservación de datos",
-    "s6_p1": "Conservamos tus datos mientras mantengas tu cuenta activa. Puedes solicitar la eliminación de tu cuenta y todos tus datos en cualquier momento escribiendo a privacy@example.com. La eliminación se hará efectiva en un plazo máximo de 30 días.",
+    "s6_p1": "Conservamos tus datos mientras mantengas tu cuenta activa. Puedes solicitar la eliminación de tu cuenta y todos tus datos en cualquier momento escribiendo a privacy@trazza.cloud. La eliminación se hará efectiva en un plazo máximo de 30 días.",
     "s7_title": "8. Tus derechos",
     "s7_intro": "En virtud del RGPD tienes derecho a:",
     "s7_l1_label": "Acceso:",
@@ -503,7 +511,7 @@
     "name_label": "Nombre",
     "name_placeholder": "Tu nombre",
     "email_label": "Correo electrónico",
-    "email_placeholder": "tu@example.com",
+    "email_placeholder": "tu@email.com",
     "message_label": "Mensaje",
     "message_placeholder": "¿En qué podemos ayudarte?",
     "submit": "Enviar mensaje",
@@ -680,17 +688,18 @@
       "cta_demo": "Ver la demo",
       "more": "Guías de otros brokers",
       "disclaimer": "Guía informativa, no asesoramiento fiscal. La normativa y las casillas de la Renta cambian cada año: contrasta tu caso con la Agencia Tributaria o con un asesor antes de presentar.",
-      "calc_link": "Calcula tus plusvalías con FIFO y la regla de los dos meses"
+      "calc_link": "Calcula tus plusvalías con FIFO y la regla de los dos meses",
+      "calc_fx_note": "La calculadora trabaja con importes en euros. En acciones en divisa, la DGT calcula la ganancia en la divisa y la pasa a euros al cambio del día de la venta (consultas V1740-17 y V0152-26); pasar cada operación a euros al cambio de su fecha es su criterio para fondos y otras instituciones de inversión colectiva (V0775-21)."
     },
     "index": {
-      "title": "Cómo declarar tus inversiones en la Renta, broker a broker — Trazza",
-      "meta": "Guías para exportar tus operaciones de DEGIRO, Interactive Brokers, Trading 212, MyInvestor y Binance y declararlas en la Renta: FIFO, dividendos, retenciones y Modelo 720/721.",
+      "title": "Cómo declarar inversiones en la Renta por broker — Trazza",
+      "meta": "Guías para exportar operaciones de DEGIRO, IBKR, Trading 212, MyInvestor y Binance y declararlas en la Renta: FIFO, dividendos y Modelo 720/721.",
       "h1": "Exporta y declara tus inversiones, broker a broker",
       "intro": "Cada broker exporta sus datos a su manera y no todos informan a Hacienda. Aquí tienes, para cada uno, dónde descargar tus operaciones y qué hacer con ellas en la Renta.",
       "read": "Leer la guía"
     },
     "degiro": {
-      "title": "DEGIRO: cómo exportar tus operaciones y declararlas en la Renta — Trazza",
+      "title": "DEGIRO: exportar operaciones y declarar en la Renta — Trazza",
       "meta": "Descarga el Estado de cuenta de DEGIRO, calcula tus ganancias con FIFO y declara ventas, dividendos y retenciones en la Renta. Incluye el Modelo 720.",
       "card": "Broker extranjero: no retiene ni aparece en el borrador. Cómo sacar el Estado de cuenta y qué declarar.",
       "h1": "DEGIRO: exportar tus operaciones y declararlas en la Renta",
@@ -710,7 +719,8 @@
         "Ventas de acciones y ETF: en el apartado F2 de Renta Web (transmisión de acciones admitidas a negociación), con el valor de transmisión y el de adquisición en euros. Las comisiones de compra suman al coste y las de venta restan del importe.",
         "Dividendos: el importe bruto, en euros, en la casilla 0029.",
         "Lo que te retuvo el país de origen (por ejemplo, el 15 % de EE. UU.) se recupera como deducción por doble imposición internacional en la casilla 0588, con el límite del convenio.",
-        "Operaciones en dólares u otra divisa: cada importe se pasa a euros con el tipo de cambio de su fecha."
+        "Acciones en dólares u otra divisa: la ganancia o pérdida se calcula en esa divisa y el resultado se pasa a euros al cambio oficial del BCE del día de la venta. Es el criterio de la Dirección General de Tributos (consultas V1740-17, V0282-22 y V0152-26), también cuando la compra se pagó con euros (V5716-26). Para fondos y otras instituciones de inversión colectiva en divisa usa otro: compra y venta a euros, cada una al cambio de su fecha; si pagaste con divisa que ya tenías, su diferencia de cambio hasta la compra se declara en el año de la venta, y la divisa que cobras cuenta como obtenida al cambio usado en la venta (V0775-21).",
+        "Cambiar dólares a euros es otra operación, con su propia ganancia o pérdida, que se imputa cuando el cambio a euros se hace de verdad (consultas V0282-22 y V0152-26). Con Auto FX, la opción por defecto, DEGIRO cambia la divisa en el momento de cada compra y cada venta: los dólares que cobras al vender pasan a euros ese mismo día. Con Manual FX los dólares se quedan en tu cuenta en divisa hasta que los cambias tú."
       ],
       "pitfalls": [
         "Declarar el dividendo neto en lugar del bruto.",
@@ -721,11 +731,11 @@
       "trazza": "Trazza lee el Account.csv de DEGIRO con su importador propio: reconstruye tus posiciones, dividendos y comisiones, calcula el coste FIFO y tu rentabilidad real, y te da un informe fiscal anual exportable a CSV para cotejar con tu declaración."
     },
     "ibkr": {
-      "title": "Interactive Brokers: exportar operaciones y declarar en la Renta — Trazza",
+      "title": "Interactive Brokers: exportar y declarar en Renta — Trazza",
       "meta": "Cómo descargar tu historial de Interactive Brokers (IBKR) y declarar ventas, dividendos, intereses y retenciones en la Renta española. FIFO y Modelo 720.",
-      "card": "Broker extranjero con mucha operativa en divisa. Cómo exportar el historial y pasarlo todo a euros.",
+      "card": "Broker extranjero con mucha operativa en divisa. Cómo exportar el historial y declarar lo que ganas en dólares.",
       "h1": "Interactive Brokers: exportar tus operaciones y declararlas en la Renta",
-      "intro": "Interactive Brokers (IBKR) no retiene IRPF español ni informa a Hacienda de tus operaciones. Con cuentas multidivisa, lo que más trabajo da es pasar cada operación a euros.",
+      "intro": "Interactive Brokers (IBKR) no retiene IRPF español ni informa a Hacienda de tus operaciones. Con cuentas multidivisa, lo que más trabajo da es la divisa: lo que compras y vendes en dólares se calcula en dólares, y cambiar esos dólares a euros tributa aparte.",
       "fact_entity": "Interactive Brokers Ireland Ltd (Irlanda) para los clientes residentes en España: entidad no residente.",
       "fact_withholding": "No retiene IRPF español. Los dividendos extranjeros llegan con la retención del país de origen.",
       "fact_draft": "Nada de IBKR aparece en el borrador: ventas, dividendos e intereses se añaden a mano.",
@@ -736,15 +746,17 @@
         "Elige el período completo, desde que abriste la cuenta.",
         "Pulsa Exportar CSV."
       ],
-      "export_note": "Para cotejar cifras, IBKR también ofrece el extracto de actividad anual y los informes Flex. El coste que declares debe salir de un cálculo FIFO en euros.",
+      "export_note": "Para cotejar cifras, IBKR también ofrece el extracto de actividad anual y los informes Flex. El coste que declares debe salir de un cálculo FIFO, hecho en la divisa del valor si lo compraste y vendiste en esa divisa.",
       "declare": [
         "Ventas de acciones y ETF: apartado F2 de Renta Web (transmisión de acciones admitidas a negociación), valor de transmisión y de adquisición en euros, con comisiones.",
         "Dividendos: el bruto en euros en la casilla 0029; la retención extranjera, como deducción por doble imposición internacional en la casilla 0588, con el límite del convenio.",
         "Intereses del efectivo: rendimiento del capital mobiliario, también en la base del ahorro.",
-        "Cada compra y cada venta en dólares se convierte a euros con el cambio de su fecha: la variación de la divisa forma parte de tu ganancia o pérdida."
+        "Acciones en dólares u otra divisa: la ganancia o pérdida se calcula en esa divisa y el resultado se pasa a euros al cambio oficial del BCE del día de la venta. Es el criterio de la Dirección General de Tributos (consultas V1740-17, V0282-22 y V0152-26), también cuando la compra se pagó con euros (V5716-26). Para fondos y otras instituciones de inversión colectiva en divisa usa otro: compra y venta a euros, cada una al cambio de su fecha; si pagaste con divisa que ya tenías, su diferencia de cambio hasta la compra se declara en el año de la venta, y la divisa que cobras cuenta como obtenida al cambio usado en la venta (V0775-21).",
+        "Cambiar dólares a euros es otra operación, con su propia ganancia o pérdida (consultas V0282-22 y V0152-26). IBKR no convierte lo que cobras al vender: los dólares se quedan en la cuenta y ese resultado se declara el año en que los cambias a euros."
       ],
       "pitfalls": [
-        "Restar el precio de compra y el de venta en dólares y convertir solo el resultado.",
+        "Pasar a euros la compra al cambio de su día y la venta al del suyo en acciones compradas y vendidas en dólares: la DGT calcula la ganancia en dólares y la convierte al cambio del día de la venta.",
+        "Olvidar la ganancia o pérdida que sale al cambiar los dólares a euros.",
         "Olvidar los intereses que paga IBKR por el efectivo.",
         "Exportar solo el último año: sin las compras antiguas, el coste FIFO no cuadra.",
         "Recomprar en menos de dos meses un valor vendido con pérdidas."
@@ -752,7 +764,7 @@
       "trazza": "Trazza importa el historial de IBKR con su importador propio: junta tus posiciones aunque estén en varias divisas, calcula el coste FIFO y tu rentabilidad real, y te da un informe fiscal anual exportable a CSV para cotejar con tu declaración."
     },
     "t212": {
-      "title": "Trading 212: exportar el historial y declararlo en la Renta — Trazza",
+      "title": "Trading 212: exportar historial y declarar en Renta — Trazza",
       "meta": "Cómo exportar el historial de Trading 212 (todas las categorías, año a año) y declarar ventas, dividendos e intereses en la Renta. FIFO, Pies y Modelo 720.",
       "card": "Broker extranjero: exporta como mucho un año por fichero. Cómo tener el historial completo y qué declarar.",
       "h1": "Trading 212: exportar tu historial y declararlo en la Renta",
@@ -772,7 +784,8 @@
         "Ventas de acciones y ETF: apartado F2 de Renta Web, con valor de transmisión y de adquisición en euros. Las compras dentro de una Pie son compras reales y entran en el FIFO como cualquier otra.",
         "Dividendos: el bruto en euros en la casilla 0029; la retención extranjera, como deducción por doble imposición internacional en la casilla 0588.",
         "Intereses del efectivo no invertido: rendimiento del capital mobiliario.",
-        "Operaciones en otra divisa: cada importe se pasa a euros con el cambio de su fecha."
+        "Acciones en dólares u otra divisa: la ganancia o pérdida se calcula en esa divisa y el resultado se pasa a euros al cambio oficial del BCE del día de la venta. Es el criterio de la Dirección General de Tributos (consultas V1740-17, V0282-22 y V0152-26), también cuando la compra se pagó con euros (V5716-26). Para fondos y otras instituciones de inversión colectiva en divisa usa otro: compra y venta a euros, cada una al cambio de su fecha; si pagaste con divisa que ya tenías, su diferencia de cambio hasta la compra se declara en el año de la venta, y la divisa que cobras cuenta como obtenida al cambio usado en la venta (V0775-21).",
+        "Cambiar dólares a euros es otra operación, con su propia ganancia o pérdida (consultas V0282-22 y V0152-26). Si pagas la orden en euros, Trading 212 cambia la divisa en ese momento, y las Pies van siempre en tu divisa principal. Si guardas saldo en dólares, el resultado del cambio se declara el año en que lo pasas a euros."
       ],
       "pitfalls": [
         "Exportar solo el último año y perder el coste de las compras antiguas.",
@@ -783,8 +796,8 @@
       "trazza": "Trazza importa los CSV de Trading 212 con su importador propio. Puedes subir los ficheros de cada año uno tras otro: descarta los movimientos repetidos, calcula el coste FIFO y tu rentabilidad real, y te da un informe fiscal anual exportable a CSV."
     },
     "myinvestor": {
-      "title": "MyInvestor: exportar tus movimientos y declarar en la Renta — Trazza",
-      "meta": "MyInvestor es un banco español: retiene e informa a Hacienda. Cómo exportar tus movimientos, revisar el borrador y declarar fondos, traspasos, acciones y dividendos.",
+      "title": "MyInvestor: exportar movimientos y declarar Renta — Trazza",
+      "meta": "MyInvestor es banco español: retiene e informa a Hacienda. Cómo exportar movimientos, revisar el borrador y declarar fondos, traspasos y acciones.",
       "card": "Banco español: retiene e informa a Hacienda. Qué revisar del borrador y cómo funcionan los traspasos.",
       "h1": "MyInvestor: exportar tus movimientos y declararlos en la Renta",
       "intro": "MyInvestor es una entidad española: retiene en dividendos y reembolsos e informa a Hacienda, así que buena parte aparece en tus datos fiscales. Lo que toca es revisarlo, sobre todo el coste de lo que vendes.",
@@ -813,8 +826,8 @@
       "trazza": "Trazza lee los movimientos de MyInvestor con su importador propio (CSV, Excel o el texto pegado de la cartera), pone nombre legible a los fondos, calcula el coste FIFO y tu rentabilidad real, y te da un informe fiscal anual para cotejar con tus datos fiscales."
     },
     "binance": {
-      "title": "Binance: exportar tu historial y declarar criptomonedas en la Renta — Trazza",
-      "meta": "Binance dejó de dar servicio en España el 1 de julio de 2026. Cómo descargar tu historial y declarar ventas, permutas y staking en la Renta, más el Modelo 721.",
+      "title": "Binance: exportar historial y declarar cripto — Trazza",
+      "meta": "Binance dejó de operar en España el 1 de julio de 2026. Cómo descargar tu historial y declarar ventas, permutas y staking en la Renta, más el Modelo 721.",
       "card": "Ya no opera en España (MiCA, julio de 2026), pero lo pasado se declara. Cómo descargar el historial a tiempo.",
       "h1": "Binance: descargar tu historial y declarar tus criptomonedas",
       "intro": "Desde el 1 de julio de 2026 Binance no presta servicio a residentes en España: no obtuvo la licencia europea MiCA. Ya no puedes operar, pero sí retirar tus fondos y descargar el historial. Y todo lo que operaste antes se sigue declarando.",
@@ -845,8 +858,8 @@
     }
   },
   "cg_calc": {
-    "title": "Calculadora de plusvalías de acciones con FIFO y regla de los dos meses — Trazza",
-    "meta": "Calcula gratis y sin registro la ganancia o pérdida de tus ventas de acciones y ETF con el método FIFO, comisiones incluidas, la regla de los dos meses y el IRPF por tramos de la Renta 2025.",
+    "title": "Calculadora de plusvalías: FIFO y regla de 2 meses — Trazza",
+    "meta": "Calcula gratis y sin registro la ganancia o pérdida de tus ventas de acciones y ETF: método FIFO, comisiones, regla de los dos meses e IRPF 2025.",
     "back": "Volver",
     "eyebrow": "Calculadora gratuita · sin registro",
     "h1": "Calculadora de plusvalías: cuánto ganas de verdad al vender",
@@ -894,11 +907,11 @@
     "lot": "{{qty}} del {{date}} a {{cost}}",
     "deferred_note": "{{amount}} de esta pérdida se aplazan: compraste el mismo valor el {{dates}}, dentro de los dos meses.",
     "released_note": "Se integran {{amount}} de pérdidas aplazadas al vender las acciones que las bloquearon.",
-    "disclaimer": "Estimación orientativa, no asesoramiento fiscal. No incluye otras ganancias del año ni compensaciones de ejercicios anteriores. Importes en euros: convierte las operaciones en divisa al cambio de su fecha."
+    "disclaimer": "Estimación orientativa, no asesoramiento fiscal. No incluye otras ganancias del año ni compensaciones de ejercicios anteriores. Importes en euros. En acciones en divisa, la DGT calcula la ganancia en la divisa y pasa el resultado a euros al cambio oficial del día de la venta (consultas V1740-17 y V0152-26), y cambiar la divisa a euros tributa aparte. Convertir cada operación al cambio de su fecha es su criterio para fondos y otras instituciones de inversión colectiva (V0775-21)."
   },
   "renta_calc": {
-    "title": "Calcular plusvalías de DEGIRO con el CSV: Renta sin registro — Trazza",
-    "meta": "Sube el CSV de transacciones de DEGIRO y calcula gratis, sin registro y sin que el archivo salga de tu navegador, la ganancia o pérdida de cada venta: FIFO, comisiones y aviso de la regla de los dos meses.",
+    "title": "Plusvalías de DEGIRO con tu CSV para la Renta — Trazza",
+    "meta": "Sube el CSV de transacciones de DEGIRO y calcula gratis en tu navegador la ganancia o pérdida de cada venta: FIFO, comisiones y regla de los dos meses.",
     "back": "Volver",
     "eyebrow": "Herramienta gratuita · sin registro · en tu navegador",
     "h1": "Calcula las plusvalías de DEGIRO para la Renta desde su CSV",
@@ -1011,5 +1024,46 @@
     "table_year_contrib": "Aport. año",
     "table_year_interest": "Interés año",
     "table_balance": "Balance"
+  },
+  "bank_import": {
+    "drop_cta": "Elegir fichero (.n43, .c43, .txt, .xlsx o .csv)",
+    "supported_hint": "Bancos reconocidos: BBVA (Movimientos .xlsx), Revolut (extracto .csv) y extractos en Norma 43 (.n43, .c43, .txt). El fichero se lee en tu navegador.",
+    "unrecognized": "No reconocemos este fichero. Descarga el export de movimientos de BBVA (.xlsx), el extracto de Revolut (.csv) o el extracto en Norma 43 (.n43, .c43, .txt).",
+    "bank_norma43": "Norma 43"
+  },
+  "avg_calc": {
+    "title": "Calculadora de precio medio de compra — Trazza",
+    "meta": "Calcula el precio medio de tus acciones con las comisiones dentro y el precio al que recuperas lo invertido. Gratis, sin registro y en tu navegador.",
+    "back": "Volver",
+    "eyebrow": "Calculadora gratuita · sin registro",
+    "h1": "Calculadora de precio medio de compra",
+    "intro": "Escribe tus compras y ventas y verás a cuánto te sale de verdad cada acción, con las comisiones dentro, y el precio al que recuperas lo que pusiste.",
+    "explainer_title": "Qué mide el precio medio y cuándo no sirve",
+    "explainer_1": "El precio medio reparte el coste total, comisiones incluidas, entre las acciones que tienes. Una compra lo mueve; una venta no, porque solo reduce la posición al mismo precio. Sirve para saber tu punto de equilibrio y para comparar el coste real de cada broker.",
+    "explainer_2": "Para la declaración no vale: Hacienda mide cada venta contra las primeras compras (FIFO), también en ETF y en fondos. Si vendes parte de una posición comprada en varios tramos, la ganancia que se declara no es la que sale del precio medio.",
+    "cta_title": "Tus compras, con su coste real",
+    "cta_body": "Trazza importa el histórico de cada broker, calcula el precio medio y enseña aparte lo que pide Hacienda cuando vendes.",
+    "cta_btn": "Crear cuenta gratis",
+    "f_type": "Tipo de operación",
+    "type_buy": "Compra",
+    "type_sell": "Venta",
+    "f_qty": "Acciones",
+    "f_price": "Precio",
+    "f_fee": "Comisión",
+    "add_buy": "Añadir compra",
+    "add_sell": "Añadir venta",
+    "remove": "Quitar operación",
+    "invalid": "Revisa las operaciones: falta la cantidad o el precio, o hay un dato que no vale.",
+    "oversold": "Has vendido más acciones de las que tenías en ese momento; esa venta no se aplica.",
+    "r_avg": "Precio medio de compra",
+    "r_avg_sub": "{{shares}} acciones · {{cost}} de coste",
+    "r_shares": "Acciones en cartera",
+    "r_cost": "Coste de lo que tienes",
+    "r_fees": "Comisiones pagadas",
+    "r_realized": "Resultado de las ventas, por coste medio",
+    "r_closed": "Posición cerrada: ya no te quedan acciones. Esto es lo que has ganado o perdido con las ventas.",
+    "r_empty": "Añade una compra para ver tu precio medio.",
+    "note_tax": "Esta cifra es informativa: la declaración va por FIFO, no por precio medio.",
+    "note_tax_link": "Calcular la plusvalía con FIFO"
   }
 }

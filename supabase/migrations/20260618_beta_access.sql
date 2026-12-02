@@ -61,12 +61,11 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_raw_email text := nullif(to_jsonb(NEW)->>'email', '');
-  v_email     text := lower(v_raw_email);
-  v_domain    text := split_part(v_email, '@', 2);
+  v_email   text := lower(NEW.email);
+  v_domain  text := split_part(lower(NEW.email), '@', 2);
   v_allowed boolean;
 BEGIN
-  IF v_raw_email IS NULL THEN
+  IF NEW.email IS NULL THEN
     RETURN NEW;
   END IF;
 
@@ -79,7 +78,7 @@ BEGIN
   INSERT INTO beta_access (user_id, email, status, decided_at)
   VALUES (
     NEW.id,
-    v_raw_email,
+    NEW.email,
     CASE WHEN v_allowed THEN 'approved' ELSE 'pending' END,
     CASE WHEN v_allowed THEN now()      ELSE NULL END
   )
@@ -98,7 +97,7 @@ CREATE TRIGGER on_auth_user_created_beta
 -- ── Backfill: grandfather every existing user as approved ─────────────────────
 -- Prevents locking out current users (including the admin) when gating goes live.
 INSERT INTO beta_access (user_id, email, status, decided_at)
-SELECT u.id, (to_jsonb(u)->>'email'), 'approved', now()
-FROM auth.users u
-WHERE (to_jsonb(u)->>'email') IS NOT NULL
+SELECT id, email, 'approved', now()
+FROM auth.users
+WHERE email IS NOT NULL
 ON CONFLICT (user_id) DO NOTHING;

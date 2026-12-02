@@ -4,11 +4,12 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 import { parseAmountInput } from '@/services/expenseService';
 
-/** Postgres "column does not exist" — la migración 20260822 no está aplicada. */
-const isMissingColumn = (error) => error?.code === '42703';
+/** Column missing (migración sin aplicar). */
+const isMissingColumn = (error) => error?.code === '42703' || error?.code === 'PGRST204';
 
 /** CRUD for purpose-based savings goals (savings_goals table). */
-export function useSavingsGoals(userId) {
+export function useSavingsGoals(userId, { preferredCurrency: preferredCurrencyOpt } = {}) {
+  const preferredCurrency = preferredCurrencyOpt ?? 'EUR';
   const { t } = useTranslation();
   const { toast } = useToast();
   const [goals, setGoals] = useState([]);
@@ -56,11 +57,27 @@ export function useSavingsGoals(userId) {
     }
   }, [loadGoals, toast, t]);
 
-  /** payload: { name, target_amount, target_date, start_date } */
+  /** payload: { name, target_amount, target_date, start_date, currency? } */
   const addGoal = useCallback((payload) => runMutation(async () => {
-    const { error } = await supabase.from('savings_goals').insert({ ...payload, user_id: userId });
+    const currency = payload.currency ?? preferredCurrency;
+    const row = { ...payload, currency, user_id: userId };
+    let { error } = await supabase.from('savings_goals').insert(row);
+    if (error && isMissingColumn(error)) {
+      const cur = String(currency || '').trim().toUpperCase();
+      const pref = String(preferredCurrency || '').trim().toUpperCase();
+      if (cur !== pref) {
+        toast({
+          title: t('expenses.goals_toast_error'),
+          description: t('expenses.goals_currency_needs_migration'),
+          variant: 'destructive',
+        });
+        throw new Error(t('expenses.goals_currency_needs_migration'));
+      }
+      const { currency: _omit, ...without } = row;
+      ({ error } = await supabase.from('savings_goals').insert(without));
+    }
     if (error) throw error;
-  }, 'expenses.goals_toast_saved'), [userId, runMutation]);
+  }, 'expenses.goals_toast_saved'), [userId, runMutation, preferredCurrency, toast, t]);
 
   const updateGoal = useCallback((id, patch) => runMutation(async () => {
     const { error } = await supabase

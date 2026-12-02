@@ -5,7 +5,7 @@
 
 export const DEMO_USER = {
   id: 'demo-user-id',
-  email: 'demo@example.com',
+  email: 'demo@trazza.app',
   user_metadata: {
     full_name: 'Demo User',
     avatar_url: null,
@@ -37,6 +37,7 @@ export const DEMO_PREFERENCES = {
     transport: 90,
     leisure: 120,
   },
+  expense_budgets_currency: 'EUR',
   custom_categories: { expense: ['Mascota'], income: [] },
 };
 
@@ -291,6 +292,7 @@ export const DEMO_SAVINGS_GOALS = [
     allocated_amount: 3800,
     start_date: dateAt(-6, 1),
     target_date: dateAt(8, 15),
+    currency: 'EUR',
     created_at: new Date().toISOString(),
   },
   {
@@ -301,6 +303,7 @@ export const DEMO_SAVINGS_GOALS = [
     allocated_amount: 4200,
     start_date: dateAt(-10, 1),
     target_date: dateAt(14, 1),
+    currency: 'EUR',
     created_at: new Date().toISOString(),
   },
   {
@@ -311,6 +314,7 @@ export const DEMO_SAVINGS_GOALS = [
     allocated_amount: 0,
     start_date: dateAt(0, 1),
     target_date: dateAt(22, 1),
+    currency: 'EUR',
     created_at: new Date().toISOString(),
   },
   // Sobres libres: sin objetivo ni fecha, solo dinero apartado. Van en la demo
@@ -324,6 +328,7 @@ export const DEMO_SAVINGS_GOALS = [
     allocated_amount: 240,
     start_date: dateAt(-3, 1),
     target_date: null,
+    currency: 'EUR',
     created_at: new Date().toISOString(),
   },
   {
@@ -334,6 +339,7 @@ export const DEMO_SAVINGS_GOALS = [
     allocated_amount: 75,
     start_date: dateAt(-2, 1),
     target_date: null,
+    currency: 'EUR',
     created_at: new Date().toISOString(),
   },
   // Meta CUMPLIDA y ya gastada: se juntaron los 700 € del viaje y el viaje se
@@ -348,6 +354,7 @@ export const DEMO_SAVINGS_GOALS = [
     allocated_amount: 700,
     start_date: dateAt(-4, 1),
     target_date: dateAt(-1, 12),
+    currency: 'EUR',
     created_at: new Date().toISOString(),
   },
   // Meta VENCIDA: la fecha pasó y se quedó a medias. Estado imprescindible en la
@@ -361,6 +368,7 @@ export const DEMO_SAVINGS_GOALS = [
     allocated_amount: 340,
     start_date: dateAt(-8, 1),
     target_date: dateAt(-2, 10),
+    currency: 'EUR',
     created_at: new Date().toISOString(),
   },
   // Meta CERRADA A MANO por el usuario: ya no retiene nada y se puede reabrir.
@@ -373,6 +381,7 @@ export const DEMO_SAVINGS_GOALS = [
     start_date: dateAt(-9, 1),
     target_date: dateAt(-1, 20),
     completed_at: `${dateAt(-1, 22)}T10:00:00.000Z`,
+    currency: 'EUR',
     created_at: new Date().toISOString(),
   },
 ];
@@ -405,7 +414,7 @@ export const DEMO_EXPENSE_PROJECTS = [
 ];
 
 /* ════════════════════════════════════════════════════════════════════════
-   PERSONA "DEMO SAMPLE" — cuenta de guion para el tutorial en vídeo.
+   PERSONA "GILBERTO" — cuenta de guion para el tutorial en vídeo.
    Currante con 1.800 € de nómina, ~1.500 € de gastos y 300 € de ahorro
    (100 al colchón, 200 a invertir). La cartera está montada para que la
    pantalla de Rebalanceo cuente sola las cinco estrategias del guion:
@@ -418,18 +427,18 @@ export const DEMO_EXPENSE_PROJECTS = [
    pública, que sigue usando los DEMO_* de arriba.
    ════════════════════════════════════════════════════════════════════════ */
 
-const GIL = 'demo-sample-user-id';
+const GIL = 'gilberto-user-id';
 
-export const DEMO_SAMPLE_USER = {
+export const GILBERTO_USER = {
   id: GIL,
-  email: 'demoSample@example.com',
-  user_metadata: { full_name: 'DemoSample', avatar_url: null },
+  email: 'gilberto@trazza.demo',
+  user_metadata: { full_name: 'Gilberto', avatar_url: null },
   app_metadata: { provider: 'email' },
   aud: 'authenticated',
   created_at: new Date().toISOString(),
 };
 
-export const DEMO_SAMPLE_PREFERENCES = {
+export const GILBERTO_PREFERENCES = {
   user_id: GIL,
   dark_mode: true,
   preferred_currency: 'EUR',
@@ -440,18 +449,19 @@ export const DEMO_SAMPLE_PREFERENCES = {
   // Presupuestos elegidos para que en cámara se vean los tres estados:
   // alquiler al límite (ámbar), ocio y restaurantes SUPERADOS, resto verde.
   expense_budgets: { housing: 720, groceries: 320, restaurants: 80, leisure: 100, transport: 70 },
+  expense_budgets_currency: 'EUR',
   custom_categories: { expense: ['Ruleta del viernes'], income: [] },
 };
 
-export const DEMO_SAMPLE_PORTFOLIOS = [
+export const GILBERTO_PORTFOLIOS = [
   { id: 'gil-portfolio', user_id: GIL, name: 'Mi cartera', created_at: '2023-01-01T00:00:00Z' },
 ];
 
-export const DEMO_SAMPLE_BROKERS = [
+export const GILBERTO_BROKERS = [
   { id: 'gil-broker', user_id: GIL, name: 'Mi Broker', created_at: '2023-01-01T00:00:00Z' },
 ];
 
-export const DEMO_SAMPLE_ASSETS = [
+export const GILBERTO_ASSETS = [
   { id: 'gil-a-gme',  ticker: 'GME',      company_name: 'GameStop Corp.',                    asset_class: 'Stock', currency: 'USD', current_price: 23.10,  sector: 'Consumer Cyclical', industry: 'Specialty Retail',        country: 'USA' },
   { id: 'gil-a-nvda', ticker: 'NVDA',     company_name: 'NVIDIA Corporation',                asset_class: 'Stock', currency: 'USD', current_price: 178.90, sector: 'Technology',        industry: 'Semiconductors',          country: 'USA' },
   { id: 'gil-a-asml', ticker: 'ASML.AS',  company_name: 'ASML Holding N.V.',                 asset_class: 'Stock', currency: 'EUR', current_price: 712.40, sector: 'Technology',        industry: 'Semiconductor Equipment', country: 'Netherlands' },
@@ -461,7 +471,7 @@ export const DEMO_SAMPLE_ASSETS = [
 
 // entry_price elegido para el efecto en cámara: GME comprado en el pico (rojo
 // sangre), NVDA y ASML muy en verde, IWDA subiendo tranquilo.
-export const DEMO_SAMPLE_POSITIONS = [
+export const GILBERTO_POSITIONS = [
   { id: 'gil-p-iwda', portfolio_id: 'gil-portfolio', broker_id: 'gil-broker', asset_id: 'gil-a-iwda', quantity: 34,  entry_price: 92.40,  custom_classification: 'Index',  target_percentage: 70 },
   { id: 'gil-p-nvda', portfolio_id: 'gil-portfolio', broker_id: 'gil-broker', asset_id: 'gil-a-nvda', quantity: 12,  entry_price: 45.30,  custom_classification: 'Tech',   target_percentage: 15 },
   { id: 'gil-p-asml', portfolio_id: 'gil-portfolio', broker_id: 'gil-broker', asset_id: 'gil-a-asml', quantity: 3,   entry_price: 381.20, custom_classification: 'Tech',   target_percentage: 15 },
@@ -469,7 +479,7 @@ export const DEMO_SAMPLE_POSITIONS = [
   { id: 'gil-p-eur',  portfolio_id: 'gil-portfolio', broker_id: 'gil-broker', asset_id: 'gil-a-eur',  quantity: 200, entry_price: 1,      custom_classification: 'Cash',   target_percentage: 0 },
 ];
 
-export const DEMO_SAMPLE_TRANSACTIONS = [
+export const GILBERTO_TRANSACTIONS = [
   { id: 'gil-tx-1', position_id: 'gil-p-gme',  transaction_type: 'BUY',  quantity: 40, price: 56.80,  total_amount: 2272.00, transaction_date: '2024-05-14T10:05:00', notes: 'Lo dijeron en el grupo de Telegram', transaction_currency: 'USD', commission: 2.00 },
   { id: 'gil-tx-2', position_id: 'gil-p-nvda', transaction_type: 'BUY',  quantity: 12, price: 45.30,  total_amount: 543.60,  transaction_date: '2023-06-02T15:40:00', notes: 'Compra NVDA',                       transaction_currency: 'USD', commission: 1.00 },
   { id: 'gil-tx-3', position_id: 'gil-p-asml', transaction_type: 'BUY',  quantity: 3,  price: 381.20, total_amount: 1143.60, transaction_date: '2023-09-18T09:20:00', notes: 'Compra ASML',                       transaction_currency: 'EUR', commission: 2.00 },
@@ -521,7 +531,7 @@ for (const t of GIL_TEMPLATES) {
   }
 }
 
-export const DEMO_SAMPLE_EXPENSE_ENTRIES = [
+export const GILBERTO_EXPENSE_ENTRIES = [
   ...gilTemplateRows,
   ...gilOccurrenceRows,
   ...GIL_ONE_OFFS.map(([k, day, type, category, amount, notes], i) => ({
@@ -532,17 +542,18 @@ export const DEMO_SAMPLE_EXPENSE_ENTRIES = [
   })),
 ];
 
-export const DEMO_SAMPLE_SAVINGS_GOALS = [
+export const GILBERTO_SAVINGS_GOALS = [
   {
     id: 'gil-goal-1', user_id: GIL, name: 'Colchón de emergencia',
     target_amount: 4500, allocated_amount: 1200,
     start_date: dateAt(-HISTORY_MONTHS, 1), target_date: dateAt(24, 1),
+    currency: 'EUR',
     created_at: new Date().toISOString(),
   },
 ];
 
-export const DEMO_SAMPLE_WATCHLISTS = [{ id: 'gil-wl', user_id: GIL, name: 'Lo que me dicen en Telegram' }];
-export const DEMO_SAMPLE_WATCHLIST_ITEMS = [
+export const GILBERTO_WATCHLISTS = [{ id: 'gil-wl', user_id: GIL, name: 'Lo que me dicen en Telegram' }];
+export const GILBERTO_WATCHLIST_ITEMS = [
   { id: 'gil-wi-1', watchlist_id: 'gil-wl', ticker: 'META' },
   { id: 'gil-wi-2', watchlist_id: 'gil-wl', ticker: 'MSFT' },
   { id: 'gil-wi-3', watchlist_id: 'gil-wl', ticker: 'IWDA.AS' },

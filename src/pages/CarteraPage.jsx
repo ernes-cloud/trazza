@@ -273,7 +273,7 @@ const CarteraPage = () => {
   const [aiParsing, setAiParsing] = useState(false);    // AI fallback in progress
   const [aiParseError, setAiParseError] = useState(null);
   const { validate, issues: validationIssues, validating, validationWarning, clearIssues } = useImportValidator();
-  const { dailyLeft: importAIDailyLeft, exhausted: importAIExhausted, refresh: refreshImportUsage } = useAiUsage('import');
+  const { dailyLeft: importAIDailyLeft, exhausted: importAIExhausted, plan: importAIPlan, refresh: refreshImportUsage } = useAiUsage('import');
 
   // Sync refs for usePositions — must appear before the initReady effect so the
   // broker/currency refs are populated when loadPositions first runs.
@@ -2033,6 +2033,7 @@ const CarteraPage = () => {
         isSaving={isUploading}
         dailyLeft={importAIDailyLeft}
         exhausted={importAIExhausted}
+        plan={importAIPlan}
         onAnalyzed={refreshImportUsage}
       />
 

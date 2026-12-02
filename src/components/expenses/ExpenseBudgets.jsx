@@ -5,7 +5,27 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
+import { ALL_CURRENCIES } from '@/components/CurrencySelector.jsx';
+import { formatExpenseRowAmount } from '@/services/expenses/amountDisplay.js';
 import { EXPENSE_CATEGORIES, categoryLabel, parseAmountInput } from '@/services/expenseService';
+
+export function collectBudgetSavePayload({
+  draft,
+  pendingCategory,
+  pendingAmount,
+  currency,
+}) {
+  const budgets = {};
+  for (const [cat, raw] of Object.entries(draft || {})) {
+    const value = parseAmountInput(raw);
+    if (value !== null && value > 0) budgets[cat] = value;
+  }
+  const pending = parseAmountInput(pendingAmount);
+  if (pendingCategory && pending !== null && pending > 0) {
+    budgets[pendingCategory] = pending;
+  }
+  return { budgets, currency };
+}
 
 const barColor = (pct) => {
   if (pct >= 100) return 'bg-rose-500';
@@ -15,16 +35,44 @@ const barColor = (pct) => {
 
 /**
  * Card: per-category monthly budget bars (statuses from
- * expenseService.computeBudgetStatus). `onSave(budgets)` persists the map.
+ * expenseService.computeBudgetStatus). `onSave(budgets, currency)` persists.
  */
-export const BudgetsCard = ({ statuses = [], budgets = {}, customCategories = [], onAddCategory, formatMoney, onSave }) => {
+export const BudgetsCard = ({
+  statuses = [],
+  budgets = {},
+  budgetsCurrency,
+  preferredCurrency = 'EUR',
+  rates = {},
+  privacyMode = false,
+  customCategories = [],
+  onAddCategory,
+  formatMoney,
+  onSave,
+}) => {
   const { t } = useTranslation();
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const limitCurrency = budgetsCurrency || preferredCurrency;
+
+  const rowLabel = (amount, currency, notConvertible = false) => formatExpenseRowAmount(
+    { amount, currency, type: 'expense' },
+    {
+      preferredCurrency,
+      rates: notConvertible ? {} : rates,
+      signed: false,
+      privacyMode,
+      notConvertibleLabel: t('expenses.no_conversion'),
+    },
+  );
+
+  const anyNotConvertible = statuses.some((s) => s.notConvertible);
+  const titleClass = privacyMode
+    ? 'text-sm font-bold text-slate-700 dark:text-white flex items-center gap-2'
+    : 'text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2';
 
   return (
     <div className="h-full bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-700/40 shadow-xs p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <p className={titleClass}>
           <Gauge className="w-4 h-4 text-blue-600" />
           {t('expenses.budgets_title')}
         </p>
@@ -37,56 +85,76 @@ export const BudgetsCard = ({ statuses = [], budgets = {}, customCategories = []
         </button>
       </div>
 
+      {anyNotConvertible && (
+        <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-2">
+          {t('expenses.budgets_not_convertible', {
+            count: statuses.reduce((n, s) => n + (s.excludedCount || 0), 0),
+          })}
+        </p>
+      )}
+
       {statuses.length === 0 ? (
         <p className="text-xs text-slate-400 mt-3">{t('expenses.budgets_empty_hint')}</p>
       ) : (
         <ul className="mt-4 space-y-3">
-          {statuses.map(({ category, limit, spent, pct }) => (
+          {statuses.map(({
+            category, limit, spent, pct, currency, notConvertible, excludedCount,
+          }) => (
             <li key={category}>
               <div className="flex items-center justify-between gap-3 mb-1">
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
                   {categoryLabel(t, category)}
-                  {pct >= 100 && (
+                  {pct >= 100 && !notConvertible && (
                     <span className="text-[9px] font-bold uppercase tracking-wide text-rose-500 bg-rose-50 dark:bg-rose-900/30 rounded-full px-2 py-0.5">
                       {t('expenses.budgets_over')}
                     </span>
                   )}
                 </span>
-                <span className="font-ledger text-xs tabular-nums text-slate-500 dark:text-slate-400">
-                  {formatMoney(spent, 0)} / {formatMoney(limit, 0)}
+                <span className="font-ledger text-xs tabular-nums text-slate-500 dark:text-slate-400 text-right">
+                  {rowLabel(spent, currency || limitCurrency, notConvertible)}
+                  {' / '}
+                  {rowLabel(limit, currency || limitCurrency, notConvertible)}
                 </span>
               </div>
-              <div className="relative h-2 rounded-full bg-slate-100 dark:bg-slate-700/60 overflow-hidden">
-                <div
-                  className={`absolute inset-y-0 left-0 rounded-full transition-all ${barColor(pct)}`}
-                  style={{ width: `${Math.min(100, pct)}%` }}
-                />
-              </div>
+              {!privacyMode && (
+                <div className="relative h-2 rounded-full bg-slate-100 dark:bg-slate-700/60 overflow-hidden">
+                  <div
+                    className={`absolute inset-y-0 left-0 rounded-full transition-all ${notConvertible ? 'bg-slate-300 dark:bg-slate-600' : barColor(pct)}`}
+                    style={{ width: `${Math.min(100, notConvertible ? 0 : pct)}%` }}
+                  />
+                </div>
+              )}
+              {notConvertible && excludedCount > 0 && (
+                <p className="text-[10px] text-slate-400 mt-0.5">{t('expenses.no_conversion')}</p>
+              )}
             </li>
           ))}
         </ul>
       )}
 
-      <BudgetsDialog
-        open={isEditOpen}
-        onOpenChange={setIsEditOpen}
-        budgets={budgets}
-        customCategories={customCategories}
-        onAddCategory={onAddCategory}
-        onSave={onSave}
-      />
+      {isEditOpen && (
+        <BudgetsDialog
+          open={isEditOpen}
+          onOpenChange={setIsEditOpen}
+          budgets={budgets}
+          budgetsCurrency={limitCurrency}
+          preferredCurrency={preferredCurrency}
+          customCategories={customCategories}
+          onAddCategory={onAddCategory}
+          onSave={onSave}
+        />
+      )}
     </div>
   );
 };
 
-/**
- * Edit dialog: shows the budgets already set (edit/remove) and an "add one"
- * row — pick a category (or create a custom one) + a limit, add it. No wall of
- * every category at once.
- */
-const BudgetsDialog = ({ open, onOpenChange, budgets, customCategories = [], onAddCategory, onSave }) => {
+const BudgetsDialog = ({
+  open, onOpenChange, budgets, budgetsCurrency, preferredCurrency,
+  customCategories = [], onAddCategory, onSave,
+}) => {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState({}); // { category: limitString } — only budgeted ones
+  const [draft, setDraft] = useState({});
+  const [currency, setCurrency] = useState(budgetsCurrency || preferredCurrency);
   const [newCat, setNewCat] = useState('');
   const [newAmount, setNewAmount] = useState('');
   const [addingCategory, setAddingCategory] = useState(false);
@@ -100,8 +168,9 @@ const BudgetsDialog = ({ open, onOpenChange, budgets, customCategories = [], onA
         .filter(([, v]) => (parseAmountInput(v) ?? 0) > 0)
         .map(([cat, v]) => [cat, String(v)])
     ));
+    setCurrency(budgetsCurrency || preferredCurrency || 'EUR');
     setNewCat(''); setNewAmount(''); setAddingCategory(false); setNewCategoryName('');
-  }, [open, budgets]);
+  }, [open, budgets, budgetsCurrency, preferredCurrency]);
 
   const allCategories = [...EXPENSE_CATEGORIES, ...customCategories];
   const available = allCategories.filter((c) => !(c in draft));
@@ -129,19 +198,15 @@ const BudgetsDialog = ({ open, onOpenChange, budgets, customCategories = [], onA
   };
 
   const handleSave = async () => {
-    const next = {};
-    for (const [cat, raw] of Object.entries(draft)) {
-      const value = parseAmountInput(raw);
-      if (value !== null && value > 0) next[cat] = value;
-    }
-    // Poka-yoke: a filled add-row not yet confirmed with "+" is INCLUDED in the
-    // save. Discarding it silently made "Guardar" persist {} — which both lost
-    // the new budget AND wiped the existing ones in DB.
-    const pending = parseAmountInput(newAmount);
-    if (newCat && pending !== null && pending > 0) next[newCat] = pending;
+    const { budgets: next, currency: cur } = collectBudgetSavePayload({
+      draft,
+      pendingCategory: newCat,
+      pendingAmount: newAmount,
+      currency,
+    });
     setIsSaving(true);
     try {
-      const ok = await onSave(next);
+      const ok = await onSave(next, cur);
       if (ok) onOpenChange(false);
     } finally {
       setIsSaving(false);
@@ -159,7 +224,12 @@ const BudgetsDialog = ({ open, onOpenChange, budgets, customCategories = [], onA
           <DialogDescription>{t('expenses.budgets_dialog_hint')}</DialogDescription>
         </DialogHeader>
         <div className="py-2 max-h-[50vh] overflow-y-auto pr-1 space-y-2">
-          {/* Budgets already set */}
+          <MotionlessCurrencyRow
+            t={t}
+            currency={currency}
+            setCurrency={setCurrency}
+            selectClass={selectClass}
+          />
           {Object.keys(draft).length === 0 ? (
             <p className="text-xs text-slate-400">{t('expenses.budgets_empty_list')}</p>
           ) : (
@@ -182,7 +252,6 @@ const BudgetsDialog = ({ open, onOpenChange, budgets, customCategories = [], onA
             ))
           )}
 
-          {/* Add one budget at a time */}
           <div className="pt-3 mt-1 border-t border-slate-100 dark:border-slate-700/50">
             {addingCategory ? (
               <div className="flex items-center gap-2">
@@ -232,5 +301,22 @@ const BudgetsDialog = ({ open, onOpenChange, budgets, customCategories = [], onA
     </Dialog>
   );
 };
+
+function MotionlessCurrencyRow({ t, currency, setCurrency, selectClass }) {
+  return (
+    <div className="mb-2">
+      <label className="text-xs font-semibold uppercase text-slate-500 mb-1 block">{t('expenses.budgets_currency')}</label>
+      <select
+        className={selectClass}
+        value={currency}
+        onChange={(e) => setCurrency(e.target.value)}
+      >
+        {ALL_CURRENCIES.map((c) => (
+          <option key={c.code} value={c.code}>{c.code} — {c.name}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 export default BudgetsCard;

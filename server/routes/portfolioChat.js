@@ -24,7 +24,6 @@ import { addLog }  from '../lib/logBuffer.js';
 import { buildSystemMessage } from '../prompts/portfolioChat.js';
 import { TEXT_MODEL } from '../lib/groqModels.js';
 import { narrativeParams, isTruncated } from '../lib/groqNarrative.js';
-import { respondIfAiNotConfigured } from '../lib/aiRouteGate.js';
 
 const MODEL = TEXT_MODEL;
 const MAX_HISTORY_TURNS = 8; // keep last 8 turns to stay within context budget
@@ -53,7 +52,6 @@ export async function portfolioChat(req, res) {
   if (safeMessages.length === 0 || safeMessages[safeMessages.length - 1].role !== 'user') {
     return res.status(400).json({ error: 'Last message must be from user' });
   }
-  if (respondIfAiNotConfigured(req, res)) return;
 
   try {
     const systemMessage = buildSystemMessage(context);

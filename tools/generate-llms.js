@@ -1,178 +1,105 @@
 #!/usr/bin/env node
-
+/**
+ * Escribe `public/llms.txt`: el índice que leen los rastreadores de asistentes
+ * (ChatGPT, Perplexity, Claude) para saber qué hay en el sitio.
+ *
+ * Antes este script buscaba `<Helmet>` página a página en `src/pages` y sacaba
+ * la ruta de `<Route>` en `App.jsx`. Como las páginas públicas pasaron a
+ * `SeoHead` y el router a `PUBLIC_ROUTES`, el resultado era el peor posible en
+ * producción: entradas «Untitled Page» sin descripción y rutas PRIVADAS de la
+ * app (`/dashboard`, `/admindashboard`, `/cartera`) vendidas como páginas
+ * públicas.
+ *
+ * Ahora usa la misma fuente que el sitemap y el HTML estático (`PUBLIC_PAGES`)
+ * y los textos en español de i18n, así que no puede desviarse de lo publicado.
+ */
 import fs from 'fs';
 import path from 'path';
+import { PUBLIC_PAGES, PUBLIC_TOOLS, SITE_NAME, SITE_URL, absoluteUrl } from '../src/lib/siteMeta.js';
 
-const CLEAN_CONTENT_REGEX = {
-  comments: /\/\*[\s\S]*?\*\/|\/\/.*$/gm,
-  templateLiterals: /`[\s\S]*?`/g,
-  strings: /'[^']*'|"[^"]*"/g,
-  jsxExpressions: /\{.*?\}/g,
-  htmlEntities: {
-    quot: /&quot;/g,
-    amp: /&amp;/g,
-    lt: /&lt;/g,
-    gt: /&gt;/g,
-    apos: /&apos;/g
-  }
-};
+const SUMMARY = 'Seguimiento de cartera de inversión multi-broker para residentes en España: acciones, ETF y fondos de varios brókers en una sola vista, rentabilidad real y coste FIFO, con calculadoras fiscales gratuitas y guías de importación.';
 
-const EXTRACTION_REGEX = {
-  route: /<Route\s+[^>]*>/g,
-  path: /path=["']([^"']+)["']/,
-  element: /element=\{<(\w+)[^}]*\/?\s*>\}/,
-  helmet: /<Helmet[^>]*?>([\s\S]*?)<\/Helmet>/i,
-  helmetTest: /<Helmet[\s\S]*?<\/Helmet>/i,
-  title: /<title[^>]*?>\s*(.*?)\s*<\/title>/i,
-  description: /<meta\s+name=["']description["']\s+content=["'](.*?)["']/i
-};
-
-function cleanContent(content) {
-  return content
-    .replace(CLEAN_CONTENT_REGEX.comments, '')
-    .replace(CLEAN_CONTENT_REGEX.templateLiterals, '""')
-    .replace(CLEAN_CONTENT_REGEX.strings, '""');
+/** Texto de una clave i18n con puntos («div_calc.title») o undefined. */
+export function lookup(messages, key) {
+  return key.split('.').reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), messages);
 }
 
-function cleanText(text) {
-  if (!text) return text;
-  
-  return text
-    .replace(CLEAN_CONTENT_REGEX.jsxExpressions, '')
-    .replace(CLEAN_CONTENT_REGEX.htmlEntities.quot, '"')
-    .replace(CLEAN_CONTENT_REGEX.htmlEntities.amp, '&')
-    .replace(CLEAN_CONTENT_REGEX.htmlEntities.lt, '<')
-    .replace(CLEAN_CONTENT_REGEX.htmlEntities.gt, '>')
-    .replace(CLEAN_CONTENT_REGEX.htmlEntities.apos, "'")
-    .trim();
+const TOOL_PATHS = new Set(PUBLIC_TOOLS.map((tool) => tool.path));
+
+/** Sección de una ruta pública, en el orden en que se publica el índice. */
+function sectionFor(pagePath) {
+  if (pagePath === '/') return 'inicio';
+  if (TOOL_PATHS.has(pagePath)) return 'herramientas';
+  if (pagePath === '/blog' || pagePath.startsWith('/blog/')) return 'blog';
+  if (pagePath === '/guias' || pagePath.startsWith('/guias/')) return 'guias';
+  return 'legal';
 }
 
-function extractRoutes(appJsxPath) {
-  if (!fs.existsSync(appJsxPath)) return new Map();
+const SECTIONS = [
+  ['herramientas', 'Herramientas gratuitas'],
+  ['guias', 'Guías por bróker'],
+  ['blog', 'Blog'],
+  ['legal', 'Legal y contacto'],
+];
 
-  try {
-    const content = fs.readFileSync(appJsxPath, 'utf8');
-    const routes = new Map();
-    const routeMatches = [...content.matchAll(EXTRACTION_REGEX.route)];
-    
-    for (const match of routeMatches) {
-      const routeTag = match[0];
-      const pathMatch = routeTag.match(EXTRACTION_REGEX.path);
-      const elementMatch = routeTag.match(EXTRACTION_REGEX.element);
-      const isIndex = routeTag.includes('index');
-      
-      if (elementMatch) {
-        const componentName = elementMatch[1];
-        let routePath;
-        
-        if (isIndex) {
-          routePath = '/';
-        } else if (pathMatch) {
-          routePath = pathMatch[1].startsWith('/') ? pathMatch[1] : `/${pathMatch[1]}`;
-        }
-        
-        routes.set(componentName, routePath);
-      }
+/**
+ * Texto de `llms.txt` a partir de las páginas públicas y un traductor.
+ * Puro: los tests le pasan los textos a mano.
+ */
+export function buildLlmsTxt(pages, t, { siteUrl = SITE_URL, siteName = SITE_NAME, summary = SUMMARY } = {}) {
+  const lines = [`# ${siteName}`, '', `> ${summary}`, ''];
+  const home = pages.find((page) => page.path === '/');
+  if (home) lines.push(`- [${t(home.titleKey)}](${absoluteUrl('/')}): ${t(home.descKey)}`, '');
+
+  for (const [id, heading] of SECTIONS) {
+    const entries = pages
+      .filter((page) => page.path !== '/' && sectionFor(page.path) === id)
+      .sort((a, b) => a.path.localeCompare(b.path));
+    if (entries.length === 0) continue;
+    lines.push(`## ${heading}`, '');
+    for (const page of entries) {
+      lines.push(`- [${t(page.titleKey)}](${siteUrl}${page.path}): ${t(page.descKey)}`);
     }
-
-    return routes;
-  } catch (error) {
-    return new Map();
+    lines.push('');
   }
+
+  return `${lines.join('\n').trimEnd()}\n`;
 }
 
-function findReactFiles(dir) {
-  return fs.readdirSync(dir).map(item => path.join(dir, item));
-}
-
-function extractHelmetData(content, filePath, routes) {
-  const cleanedContent = cleanContent(content);
-  
-  if (!EXTRACTION_REGEX.helmetTest.test(cleanedContent)) {
-    return null;
+/**
+ * Fichero de textos públicos. En `integracion/2026-12-01` el es.json se partió
+ * en `es.public.json` (páginas públicas) y `es.app.json` (la app privada): se
+ * prefiere el primero y se cae a `es.json` para las ramas aún sin dividir. Si
+ * no, al integrar este script leería un fichero que ya no tiene las claves
+ * públicas y el prebuild fallaría en cada build.
+ */
+export function localeFilePath(root = process.cwd()) {
+  const dir = path.join(root, 'src', 'i18n', 'locales');
+  for (const name of ['es.public.json', 'es.json']) {
+    const file = path.join(dir, name);
+    if (fs.existsSync(file)) return file;
   }
-  
-  const helmetMatch = content.match(EXTRACTION_REGEX.helmet);
-  if (!helmetMatch) return null;
-  
-  const helmetContent = helmetMatch[1];
-  const titleMatch = helmetContent.match(EXTRACTION_REGEX.title);
-  const descMatch = helmetContent.match(EXTRACTION_REGEX.description);
-  
-  const title = cleanText(titleMatch?.[1]);
-  const description = cleanText(descMatch?.[1]);
-  
-  const fileName = path.basename(filePath, path.extname(filePath));
-  const url = routes.length && routes.has(fileName) 
-    ? routes.get(fileName) 
-    : generateFallbackUrl(fileName);
-  
-  return {
-    url,
-    title: title || 'Untitled Page',
-    description: description || 'No description available'
-  };
+  return path.join(dir, 'es.json');
 }
 
-function generateFallbackUrl(fileName) {
-  const cleanName = fileName.replace(/Page$/, '').toLowerCase();
-  return cleanName === 'app' ? '/' : `/${cleanName}`;
-}
-
-function generateLlmsTxt(pages) {
-  const sortedPages = pages.sort((a, b) => a.title.localeCompare(b.title));
-  const pageEntries = sortedPages.map(page => 
-    `- [${page.title}](${page.url}): ${page.description}`
-  ).join('\n');
-  
-  return `## Pages\n${pageEntries}`;
-}
-
-function ensureDirectoryExists(dirPath) {
-  if (!fs.existsSync(dirPath)) {
-    fs.mkdirSync(dirPath, { recursive: true });
-  }
-}
-
-function processPageFile(filePath, routes) {
-  try {
-    const content = fs.readFileSync(filePath, 'utf8');
-    return extractHelmetData(content, filePath, routes);
-  } catch (error) {
-    console.error(`❌ Error processing ${filePath}:`, error.message);
-    return null;
-  }
+/** Mensajes en español de la web pública (ver localeFilePath). */
+export function readMessages(root = process.cwd()) {
+  return JSON.parse(fs.readFileSync(localeFilePath(root), 'utf8'));
 }
 
 function main() {
-  const pagesDir = path.join(process.cwd(), 'src', 'pages');
-  const appJsxPath = path.join(process.cwd(), 'src', 'App.jsx');
+  const messages = readMessages(process.cwd());
+  const localeFile = path.basename(localeFilePath(process.cwd()));
+  const t = (key) => {
+    const value = lookup(messages, key);
+    if (typeof value !== 'string') throw new Error(`llms.txt: falta el texto «${key}» en ${localeFile}`);
+    return value.replace(/\s+/g, ' ').trim();
+  };
 
-  let pages = [];
-  
-  if (!fs.existsSync(pagesDir)) {
-    pages.push(processPageFile(appJsxPath, []))
-    pages = pages.filter(Boolean);
-  } else {
-    const routes = extractRoutes(appJsxPath);
-    const reactFiles = findReactFiles(pagesDir);
-
-    pages = reactFiles
-      .map(filePath => processPageFile(filePath, routes))
-      .filter(Boolean);
-  }
-
-  if (pages.length === 0) {
-    console.error('❌ No pages with Helmet components found!');
-    process.exit(1);
-  }
-
-
-  const llmsTxtContent = generateLlmsTxt(pages);
+  const output = buildLlmsTxt(PUBLIC_PAGES, t);
   const outputPath = path.join(process.cwd(), 'public', 'llms.txt');
-  
-  ensureDirectoryExists(path.dirname(outputPath));
-  fs.writeFileSync(outputPath, llmsTxtContent, 'utf8');
+  fs.writeFileSync(outputPath, output, 'utf8');
+  console.log(`[llms] ${PUBLIC_PAGES.length} páginas → public/llms.txt`);
 }
 
 const isMainModule = import.meta.url === `file://${process.argv[1]}`;

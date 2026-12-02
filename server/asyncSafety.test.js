@@ -17,31 +17,20 @@ const {
   requireUserMock,
   getGroqMock,
   sendEmailMock,
-  isEmailConfiguredMock,
   chatCompletionsCreate,
   getUserMock,
   createClientMock,
-  originalAdminEmails,
 } = vi.hoisted(() => {
   // rateLimiter/adminSupabase crean el cliente al cargar el módulo
   process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'http://127.0.0.1:54321';
   process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
     || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-service-role';
 
-  // Fuente de admin OSS (decisión T8/adminBasic): ADMIN_EMAILS (env, coma-
-  // separado) o, si falta, el primer usuario registrado. Se fija ANTES del
-  // import de server/app.js (vi.hoisted corre antes que los imports de este
-  // fichero) por si algún día se lee al cargar un módulo, no solo por
-  // request. Se guarda el valor original para restaurarlo en un afterAll
-  // de módulo (fuera de cualquier describe) y no filtrar a otros ficheros.
-  const originalAdminEmails = process.env.ADMIN_EMAILS;
-  process.env.ADMIN_EMAILS = 'admin@example.com';
-
   const chatCompletionsCreate = vi.fn(async () => ({
     choices: [{ message: { content: 'respuesta mock' } }],
   }));
   const getUserMock = vi.fn(async () => ({
-    data: { user: { id: 'user-test-1', email: 'admin@example.com', email_confirmed_at: '2020-01-01T00:00:00Z' } },
+    data: { user: { id: 'user-test-1', email: 'user@test.com' } },
     error: null,
   }));
 
@@ -67,7 +56,7 @@ const {
 
   const fromMock = vi.fn((table) => {
     if (table === 'user_preferences') {
-      return chainable({ data: {}, error: null });
+      return chainable({ data: { plan: 'admin' }, error: null });
     }
     if (table === 'ai_usage') {
       return chainable({ data: [], error: null, count: 0 });
@@ -96,11 +85,9 @@ const {
       chat: { completions: { create: chatCompletionsCreate } },
     })),
     sendEmailMock: vi.fn(async () => ({ ok: true, attempts: 1 })),
-    isEmailConfiguredMock: vi.fn(() => true),
     chatCompletionsCreate,
     getUserMock,
     createClientMock,
-    originalAdminEmails,
   };
 });
 
@@ -111,10 +98,6 @@ vi.mock('@supabase/supabase-js', () => ({
 vi.mock('./lib/requireUser.js', () => ({ requireUser: requireUserMock }));
 vi.mock('./lib/groqClient.js', () => ({ getGroq: getGroqMock }));
 vi.mock('./lib/emailTransport.js', () => ({ sendEmail: sendEmailMock }));
-vi.mock('./lib/emailConfig.js', () => ({
-  isEmailConfigured: (...args) => isEmailConfiguredMock(...args),
-  applyDevEmailEnvDefault: () => {},
-}));
 vi.mock('./lib/logBuffer.js', () => ({ addLog: vi.fn() }));
 vi.mock('./jobs/notificationCron.js', () => ({ startNotificationCron: vi.fn() }));
 vi.mock('./jobs/portfolioSnapshots.js', () => ({ startPortfolioSnapshotsCron: vi.fn() }));
@@ -124,14 +107,6 @@ vi.mock('./jobs/activationEmail.js', () => ({ startActivationEmailCron: vi.fn() 
 
 const RACE_DEADLINE_MS = 1500;
 const AUTH = { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' };
-
-// Restaura ADMIN_EMAILS (fijado en vi.hoisted de arriba) al terminar TODO
-// este fichero, para no filtrar el valor de prueba a otros ficheros de test
-// que compartan proceso.
-afterAll(() => {
-  if (originalAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
-  else process.env.ADMIN_EMAILS = originalAdminEmails;
-});
 
 /**
  * Race: respuesta fetch | primer unhandledRejection/uncaughtException | deadline.
@@ -275,7 +250,7 @@ describe('asyncSafety — createApp + rutas AI', () => {
     sendEmailMock.mockClear();
     getUserMock.mockReset();
     getUserMock.mockResolvedValue({
-      data: { user: { id: 'user-test-1', email: 'admin@example.com', email_confirmed_at: '2020-01-01T00:00:00Z' } },
+      data: { user: { id: 'user-test-1', email: 'user@test.com' } },
       error: null,
     });
     chatCompletionsCreate.mockResolvedValue({
@@ -496,23 +471,20 @@ describe('asyncSafety — createApp + rutas AI', () => {
 
   // ── (f) Regresión /api/contact ────────────────────────────────────────────
 
-  it('POST /api/contact con body valido → 200 (email mockeado vía isEmailConfigured)', async () => {
-    // Planner: mockear isEmailConfigured=true; NO fijar EMAIL_HOST (applyDevEmailEnvDefault es no-op en OSS).
-    isEmailConfiguredMock.mockReturnValue(true);
+  it('POST /api/contact con body valido → 200 (email mockeado)', async () => {
     const { baseUrl } = await ensureHarness(state);
     const outcome = await raceRequest((signal) => fetch(`${baseUrl}/api/contact`, { signal, 
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name: 'Ana',
-        email: 'ana@example.com',
+        email: 'ana@example.test',
         message: 'hola desde asyncSafety',
       }),
     }));
     expect(outcome.timedOut).toBe(false);
     expect(outcome.response.status).toBe(200);
     expect(sendEmailMock).toHaveBeenCalled();
-    expect(isEmailConfiguredMock).toHaveBeenCalled();
   });
 
   it('POST /api/contact campos ausentes → 400', async () => {
@@ -561,8 +533,8 @@ describe('asyncSafety — error handler global (T1/T2)', () => {
     expect(typeof asyncHandler, 'asyncHandler ausente').toBe('function');
 
     const app = state.createApp({ disableCrons: true });
-    // Montar SIN asyncHandler para ejercitar el errorHandler vía next(err) si
-    // Develop unifica a .catch(next); con wrapper actual también debe sanitizar.
+    // asyncHandler hace .catch(next): el error llega al errorHandler central de
+    // app.js, que debe responder 500 genérico sin err.message ni stack.
     app.get('/__test/secret-leak', asyncHandler(async () => {
       throw new Error('secret-xyz');
     }));
@@ -634,26 +606,26 @@ describe('asyncSafety — m2/T3 inputs maliciosos o mal tipados', () => {
     expect(outcome.response.status, `got ${outcome.response?.status}`).toBe(400);
   });
 
-  it('GET /api/admin/beta?q[]=a → 404 (beta fuera de OSS)', async () => {
+  it('GET /api/admin/beta?q[]=a → 400 (no 500)', async () => {
     const { baseUrl } = await ensureHarness(state);
     const outcome = await raceRequest((signal) => fetch(`${baseUrl}/api/admin/beta?q[]=a`, { signal, 
       headers: { Authorization: 'Bearer test-token' },
     }));
     expect(outcome.rejection).toBeUndefined();
     expect(outcome.timedOut).toBe(false);
-    expect(outcome.response.status, `got ${outcome.response?.status}`).toBe(404);
+    expect(outcome.response.status, `got ${outcome.response?.status}`).toBe(400);
   });
 
-  it('POST /api/admin/beta-allowlist → 404 (beta fuera de OSS)', async () => {
+  it('POST /api/admin/beta-allowlist con type:5 → 400 (no 500)', async () => {
     const { baseUrl } = await ensureHarness(state);
     const outcome = await raceRequest((signal) => fetch(`${baseUrl}/api/admin/beta-allowlist`, { signal, 
       method: 'POST',
       headers: AUTH,
-      body: JSON.stringify({ type: 5, value: 'example.com' }),
+      body: JSON.stringify({ type: 5, value: 'example.test' }),
     }));
     expect(outcome.rejection).toBeUndefined();
     expect(outcome.timedOut).toBe(false);
-    expect(outcome.response.status, `got ${outcome.response?.status}`).toBe(404);
+    expect(outcome.response.status, `got ${outcome.response?.status}`).toBe(400);
   });
 });
 

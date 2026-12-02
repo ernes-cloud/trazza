@@ -2,19 +2,11 @@ import { supabaseAdmin } from '../lib/adminSupabase.js';
 import { sendEmail }     from '../lib/emailTransport.js';
 import { addLog }        from '../lib/logBuffer.js';
 import { buildNotificationEmail } from '../lib/notificationEmail.js';
-import { getEmailFrom } from '../lib/appContact.js';
-import { createHash, timingSafeEqual } from 'node:crypto';
 
 export async function emailNotify(req, res) {
   // Verify webhook secret
   const secret = req.headers['x-webhook-secret'];
-  const expectedSecret = process.env.WEBHOOK_SECRET;
-  if (!expectedSecret || typeof secret !== 'string') {
-    return res.status(401).json({ error: 'Invalid webhook secret' });
-  }
-  const providedBuffer = createHash('sha256').update(secret, 'utf8').digest();
-  const expectedBuffer = createHash('sha256').update(expectedSecret, 'utf8').digest();
-  if (!timingSafeEqual(providedBuffer, expectedBuffer)) {
+  if (!process.env.WEBHOOK_SECRET || secret !== process.env.WEBHOOK_SECRET) {
     return res.status(401).json({ error: 'Invalid webhook secret' });
   }
 
@@ -68,13 +60,12 @@ export async function emailNotify(req, res) {
     //    notificación (lib/notificationEmail.js, pura y testeada). Antes era un
     //    bloque genérico que no usaba `link`: un artículo del blog llegaba sin
     //    forma de abrirlo y con dos emojis en el asunto.
-    const from = getEmailFrom();
+    const from = process.env.EMAIL_FROM || `Trazza <noreply@trazza.cloud>`;
     const mail = buildNotificationEmail({ title, message, type: notifType, link, lang: prefs?.language });
 
     const result = await sendEmail({
       kind:    'notification',
       userId:  user_id,
-      reportPeriodKey: record.id,
       from,
       to:      email,
       subject: mail.subject,
@@ -85,7 +76,7 @@ export async function emailNotify(req, res) {
     // Se responde 200 también cuando falla, para que Supabase no reintente el
     // webhook: los reintentos los hace ya `sendEmail` con criterio (4xx y red
     // sí, 5xx y credenciales no). La diferencia con antes es que el fallo YA
-    // NO desaparece en silencio: queda en logs con su error y
+    // NO desaparece en silencio: queda escrito en `email_sends` con su error y
     // su número de intentos, que es lo que permite enterarse de que algo no se
     // está entregando.
     // El tope diario NO es una avería: la notificación existe y el usuario la
@@ -94,10 +85,6 @@ export async function emailNotify(req, res) {
     if (result.capped) {
       addLog('warn', 'email', `Tope diario alcanzado → ${email}, no se envía`, { title });
       return res.status(200).json({ sent: false, capped: true });
-    }
-
-    if (result.duplicate) {
-      return res.status(200).json({ sent: false, duplicate: true });
     }
 
     if (!result.ok) {

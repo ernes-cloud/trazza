@@ -23,7 +23,6 @@ alter table public.site_visits_daily enable row level security;
 -- SECURITY DEFINER porque lee auth.users y auth.sessions. Devuelve agregados,
 -- nunca emails. La actividad sale de las SESIONES (cada refresco del token),
 -- no de last_sign_in_at.
--- grant-exempt: service_role
 create or replace function public.admin_user_funnel()
 returns table (
   user_id         uuid,
@@ -35,58 +34,33 @@ returns table (
   beta_status     text,
   plan            text
 )
-language plpgsql
+language sql
 stable
 security definer
 set search_path = public, auth, pg_temp
 as $$
-declare
-  has_sessions boolean := to_regclass('auth.sessions') is not null;
-begin
-  if has_sessions then
-    return query
-      select
-        u.id,
-        (to_jsonb(u)->>'created_at')::timestamptz,
-        greatest(
-          (to_jsonb(u)->>'last_sign_in_at')::timestamptz,
-          (select max(greatest(
-                    coalesce((to_jsonb(s)->>'refreshed_at')::timestamptz, (to_jsonb(s)->>'created_at')::timestamptz),
-                    coalesce((to_jsonb(s)->>'updated_at')::timestamptz,   (to_jsonb(s)->>'created_at')::timestamptz)))
-             from auth.sessions s where s.user_id = u.id)
-        ),
-        (select count(*)::int from public.brokers b where b.user_id = u.id),
-        (select count(*)::int
-           from public.positions p join public.brokers b on b.id = p.broker_id
-          where b.user_id = u.id and p.quantity > 0),
-        (select count(*)::int
-           from public.transactions t
-           join public.positions p on p.id = t.position_id
-           join public.brokers b on b.id = p.broker_id
-          where b.user_id = u.id),
-        (select ba.status from public.beta_access ba where ba.user_id = u.id limit 1),
-        (select up.plan from public.user_preferences up where up.user_id = u.id limit 1)
-      from auth.users u;
-  else
-    return query
-      select
-        u.id,
-        (to_jsonb(u)->>'created_at')::timestamptz,
-        (to_jsonb(u)->>'last_sign_in_at')::timestamptz,
-        (select count(*)::int from public.brokers b where b.user_id = u.id),
-        (select count(*)::int
-           from public.positions p join public.brokers b on b.id = p.broker_id
-          where b.user_id = u.id and p.quantity > 0),
-        (select count(*)::int
-           from public.transactions t
-           join public.positions p on p.id = t.position_id
-           join public.brokers b on b.id = p.broker_id
-          where b.user_id = u.id),
-        (select ba.status from public.beta_access ba where ba.user_id = u.id limit 1),
-        (select up.plan from public.user_preferences up where up.user_id = u.id limit 1)
-      from auth.users u;
-  end if;
-end;
+  select
+    u.id,
+    u.created_at,
+    greatest(
+      u.last_sign_in_at,
+      (select max(greatest(
+                coalesce(s.refreshed_at at time zone 'UTC', s.created_at),
+                coalesce(s.updated_at, s.created_at)))
+         from auth.sessions s where s.user_id = u.id)
+    ),
+    (select count(*)::int from public.brokers b where b.user_id = u.id),
+    (select count(*)::int
+       from public.positions p join public.brokers b on b.id = p.broker_id
+      where b.user_id = u.id and p.quantity > 0),
+    (select count(*)::int
+       from public.transactions t
+       join public.positions p on p.id = t.position_id
+       join public.brokers b on b.id = p.broker_id
+      where b.user_id = u.id),
+    (select ba.status from public.beta_access ba where ba.user_id = u.id limit 1),
+    (select up.plan from public.user_preferences up where up.user_id = u.id limit 1)
+  from auth.users u;
 $$;
 
 -- Fuera del API REST: solo el server (service role) puede llamarla. Mismo

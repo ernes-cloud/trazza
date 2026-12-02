@@ -9,6 +9,7 @@ import {
   attachExclusions,
   excludedShape,
 } from './fx.js';
+import { presentExpenseAmount } from './amountDisplay.js';
 
 export const EXPENSE_CATEGORIES = [
   'housing', 'groceries', 'restaurants', 'transport', 'utilities', 'subscriptions',
@@ -69,14 +70,15 @@ export { localTodayIso } from '../../lib/dates.js';
 
 /**
  * Currencies present in the entries that differ from the display currency.
- * Amounts are stored per-row in `expense_entries.currency` but every aggregation
- * here sums them RAW — mixing them would silently add euros to dollars. The UI
- * uses this to warn instead of showing a wrong total.
+ * Amounts are stored per-row in `expense_entries.currency`. Aggregations
+ * convert through `convertExpenseAmount` (injected rates; unconvertible rows
+ * are excluded and flagged). The UI uses this list for the mixed-currency banner.
  * → sorted array of currency codes (empty when everything matches).
  */
 export function detectForeignCurrencies(entries = [], displayCurrency = 'EUR') {
   const found = new Set();
   for (const e of entries) {
+    if (e?.transfer_group_id != null) continue;
     const cur = (e?.currency || '').toUpperCase();
     if (cur && cur !== String(displayCurrency).toUpperCase()) found.add(cur);
   }
@@ -98,6 +100,8 @@ export function computeDayGroups(rows = [], opts = {}) {
     if (!byDay.has(day)) byDay.set(day, { day, rows: [], net: new Decimal(0), excluded: [] });
     const group = byDay.get(day);
     group.rows.push(row);
+
+    if (isTransferLeg(row)) continue;
 
     const conv = convertEntryForAggregate(row, fxOpts);
     if (!conv.convertible) {
@@ -140,6 +144,16 @@ export function occurrenceDateFor(year, month, day) {
 /** Template rows drive recurrence and are excluded from every aggregation. */
 export function isTemplate(entry) {
   return entry?.recurrence === 'monthly';
+}
+
+/** True when the row is one leg of a cross-account transfer pair. */
+export function isTransferLeg(entry) {
+  return entry?.transfer_group_id != null;
+}
+
+/** Entries that count toward expense/income aggregates (not transfer legs). */
+export function countableEntries(entries = []) {
+  return entries.filter((e) => !isTransferLeg(e));
 }
 
 /**
@@ -190,7 +204,25 @@ export function buildEntryRow(payload = {}, userId) {
  */
 export function expensesToCsv(entries = [], { year, labels, preferredCurrency, rates } = {}) {
   const num = (v) => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
+  const cellNeedsFormulaPrefix = (raw) => {
+    const s = String(raw ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) return true;
+    let rest = s;
+    let prev;
+    do {
+      prev = rest;
+      rest = rest.replace(/^[\p{Zs}\s]+/u, '');
+      if (rest.startsWith('"') || rest.startsWith("'")) rest = rest.slice(1);
+    } while (rest !== prev);
+    return /^[=+\-@\t\r]/.test(rest);
+  };
   const esc = (v) => {
+    let s = String(v ?? '');
+    if (cellNeedsFormulaPrefix(s)) s = `'${s}`;
+    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  /** Converted amount column: plain signed decimal for programmatic parse (P0-3); no formula prefix. */
+  const escConvertedAmount = (v) => {
     const s = String(v ?? '');
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
@@ -200,7 +232,7 @@ export function expensesToCsv(entries = [], { year, labels, preferredCurrency, r
   const rateMap = rates || {};
   const notConvLabel = labels.notConvertible || 'no convertible';
   const rows = entries
-    .filter((e) => !isTemplate(e) && (monthKeyOf(e.entry_date) || '').startsWith(prefix))
+    .filter((e) => !isTemplate(e) && !isTransferLeg(e) && (monthKeyOf(e.entry_date) || '').startsWith(prefix))
     .sort((a, b) => (a.entry_date < b.entry_date ? -1 : 1));
 
   const lines = [];
@@ -217,24 +249,25 @@ export function expensesToCsv(entries = [], { year, labels, preferredCurrency, r
       num(signed.toNumber()),
       e.currency || '',
     ];
+    let convertedIsNumeric = false;
     if (fxOn) {
-      const conv = convertExpenseAmount(
-        Math.abs(D(e.amount).toNumber()),
-        e.currency,
-        preferredCurrency,
-        rateMap,
+      const presented = presentExpenseAmount(e, { preferredCurrency, rates: rateMap });
+      convertedIsNumeric = presented.convertible;
+      rowCols.push(
+        presented.convertible ? num(presented.signedConverted) : notConvLabel,
       );
-      const convSigned = conv.convertible
-        ? num((e.type === 'income' ? 1 : -1) * conv.value)
-        : esc(notConvLabel);
-      rowCols.push(convSigned);
     }
     rowCols.push(e.notes || '');
-    lines.push(rowCols.map(esc).join(';'));
+    const convColIdx = fxOn ? 5 : -1;
+    lines.push(rowCols.map((cell, i) => (
+      i === convColIdx && convertedIsNumeric ? escConvertedAmount(cell) : esc(cell)
+    )).join(';'));
   }
 
   lines.push('');
   lines.push([labels.category, ...labels.monthNames, labels.total].map(esc).join(';'));
+  // Known P1 limit: if preferredCurrency is missing, presentation defaults to EUR.
+  // This does not invent an exchange rate; foreign rows without a rate are skipped.
   const matrixPref = preferredCurrency || 'EUR';
   const matrix = {};
   for (const e of rows) {

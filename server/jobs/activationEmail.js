@@ -14,13 +14,11 @@ import { sendEmail } from '../lib/emailTransport.js';
 import { addLog } from '../lib/logBuffer.js';
 import { listAllAuthUsers } from '../lib/authUsers.js';
 import { selectActivationCandidates, buildActivationEmail, pickGuides } from '../lib/activationEmail.js';
-import { getContactEmail } from '../lib/appContact.js';
 
 const RUN_EVERY_MS = 60 * 60 * 1000;
 const STARTUP_DELAY_MS = 4 * 60 * 1000;   // detrás del resto de crons
 const MAX_PER_RUN = 25;                   // tope de seguridad: un fallo de lógica no puede escribir a todo el mundo
-
-const REPLY_TO = getContactEmail();
+const REPLY_TO = process.env.CONTACT_EMAIL || 'hola@trazza.cloud';
 
 const sentThisProcess = new Set();
 let running = false;

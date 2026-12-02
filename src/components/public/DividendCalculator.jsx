@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
-import { parseAmountInput } from '@/lib/parseAmountInput';
+import { parseAmountInput } from '@/services/expenseService';
 import { computeDividendIncome, ORIGIN_COUNTRIES, TREATY_CAP } from '@/services/publicTools/dividendCalculator';
 import { TAX_YEAR } from '@/services/publicTools/savingsTax';
 import { TOOL_COLORS } from './PublicToolShell';

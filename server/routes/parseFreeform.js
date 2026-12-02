@@ -23,7 +23,6 @@ import { addLog }  from '../lib/logBuffer.js';
 import { SYSTEM_PROMPT, VISION_SYSTEM_PROMPT, buildUserMessage, detectDateConvention } from '../prompts/freeformImport.js';
 import { sanitiseImages } from '../lib/visionImages.js';
 import { parseLooseJson } from '../lib/looseJson.js';
-import { respondIfAiNotConfigured } from '../lib/aiRouteGate.js';
 import { groqJsonCall } from '../lib/groqJson.js';
 import { TEXT_MODEL, TEXT_FALLBACK_MODEL, VISION_MODEL, hasVisionModel } from '../lib/groqModels.js';
 import {
@@ -181,7 +180,6 @@ export async function parseFreeform(req, res) {
   if (typeof text === 'string' && text.length > MAX_CHARS) {
     return res.status(413).json({ error: `text too large (max ${MAX_CHARS} chars) — split the import` });
   }
-  if (respondIfAiNotConfigured(req, res)) return;
 
   // Text-pipeline scaffolding — only built when there is pasted text.
   let lines = [];

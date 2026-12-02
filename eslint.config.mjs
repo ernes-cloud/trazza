@@ -57,7 +57,7 @@ export default [
 		},
 	},
 	{
-		files: ['tools/**/*.js', 'tailwind.config.js', 'server/**/*.js', 'plugins/**/*.js', 'scripts/**/*.js'],
+		files: ['tools/**/*.js', 'tailwind.config.js', 'server/**/*.js', 'api/**/*.js', 'plugins/**/*.js', 'scripts/**/*.js'],
 		languageOptions: { globals: trimKeys(globals.node) },
 	},
 ];

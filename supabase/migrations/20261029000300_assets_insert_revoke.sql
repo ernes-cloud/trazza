@@ -11,7 +11,7 @@
 -- ESPERA OBLIGATORIA (r19): NO aplicar esta FASE 2 hasta ≥ 24 h después de
 -- `c2` (cliente nuevo publicado). Las pestañas abiertas con el JS viejo siguen
 -- haciendo `.from('assets').insert` directo; al cerrar la policy reciben 42501
--- y pierden el lote hasta recargar. Ver docs/claude/history.md (r18/r19) y
+-- y pierden el lote hasta recargar. Ver history del repo y
 -- SERVIDOR.md.
 --
 -- Qué cambia:
@@ -24,7 +24,7 @@
 --   - GRANT SELECT a authenticated; ALL de escritura a service_role.
 --
 -- RIESGO DE DESPLIEGUE: NO `supabase db push` a ciegas — ver cabecera de
--- 20261027000100 y docs/claude/history.md (versiones 8 dígitos + 20261017_*
+-- 20261027000100 y history del repo (versiones 8 dígitos + 20261017_*
 -- duplicados). Aplicar una a una o `migration repair` antes.
 --
 -- Verificar tras FASE 2:

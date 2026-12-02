@@ -11,96 +11,39 @@
 
 import path from 'node:path';
 import { emptyRoot, PRERENDER_START, PRERENDER_END } from '../../src/lib/prerender.js';
-import { getAppHostname } from './appUrl.js';
 
-/**
- * WEB_STATIC_ROOT must be absolute, normalized, without `..` segments, and must
- * not point at /etc, /proc or /sys (or anything under them). Invalid values fall
- * back to `/srv/www/<host>` with a warning.
- */
-function isSafeStaticRoot(raw) {
-  if (typeof raw !== 'string') return false;
-  const trimmed = raw.trim();
-  if (!trimmed) return false;
-  const posix = trimmed.replace(/\\/g, '/');
-  if (!path.posix.isAbsolute(posix)) return false;
-  if (posix.split('/').includes('..')) return false;
-  const normalized = path.posix.normalize(posix).replace(/\/+$/, '') || '/';
-  if (!path.posix.isAbsolute(normalized)) return false;
-  if (normalized.split('/').includes('..')) return false;
-  for (const root of ['/etc', '/proc', '/sys']) {
-    if (normalized === root || normalized.startsWith(`${root}/`)) return false;
-  }
-  return true;
-}
-
-function normalizeStaticRoot(raw) {
-  return path.posix.normalize(String(raw).trim().replace(/\\/g, '/')).replace(/\/+$/, '') || '/';
-}
-
-function defaultHostnameRoot() {
-  return `/srv/www/${getAppHostname()}`;
-}
-
-function warnInvalidStaticRoot(raw) {
-  console.warn(
-    `[shareHtml] WEB_STATIC_ROOT inválido (${JSON.stringify(String(raw))}); usando default /srv/www/<host>`,
-  );
-}
-
-function defaultStaticWebRoot() {
-  const fromEnv = process.env.WEB_STATIC_ROOT;
-  if (fromEnv && String(fromEnv).trim()) {
-    const raw = String(fromEnv).trim();
-    if (isSafeStaticRoot(raw)) return normalizeStaticRoot(raw);
-    warnInvalidStaticRoot(raw);
-  }
-  return defaultHostnameRoot();
-}
-
-function resolveStaticRoot(env) {
-  const fromParam = env.WEB_STATIC_ROOT?.trim();
-  if (fromParam) {
-    if (isSafeStaticRoot(fromParam)) return normalizeStaticRoot(fromParam);
-    warnInvalidStaticRoot(fromParam);
-    return defaultHostnameRoot();
-  }
-  return defaultStaticWebRoot();
-}
-
+const WEBROOT_DIR = '/srv/webroot';
 const EMPTY_ROOT = '<div id="root"></div>';
 
 /**
  * Candidatos en orden de preferencia:
  *   1. WEB_APP_HTML
  *   2. el app.html junto a WEB_INDEX_HTML
- *   3. WEB_STATIC_ROOT (o directorio hermano de distDir) /app.html
+ *   3. WEBROOT_DIR/app.html
  *   4. WEB_INDEX_HTML
  *   5. dist/app.html
- *   6. WEB_STATIC_ROOT /index.html
+ *   6. WEBROOT_DIR/index.html
  *   7. dist/index.html
- * Reglas: el app.html del directorio estático por defecto gana a una portada
- * configurada (revisión 2.ª: una portada hay que vaciarla con emptyRoot y depende
- * de que su #root siga casando), pero dist/app.html NO gana a WEB_INDEX_HTML
- * (revisión 3.ª: sería el shell de OTRO build, con otros chunks). En cada
- * directorio, app.html antes que su index.html. Las variables vacías se omiten y
- * no se repite ningún fichero.
+ * Reglas: el shell del webroot gana a una portada configurada (revisión 2.ª: una
+ * portada hay que vaciarla con emptyRoot y depende de que su #root siga casando),
+ * pero dist/app.html NO gana a WEB_INDEX_HTML (revisión 3.ª: sería el shell de
+ * OTRO build, con otros chunks). En cada directorio, app.html antes que su
+ * index.html. Las variables vacías se omiten y no se repite ningún fichero.
  *
- * WEB_STATIC_ROOT sobreescribe el directorio estático por defecto
- * `/srv/www/<hostname>` cuando está definido y es una ruta absoluta segura
- * (sin `..`, fuera de /etc|/proc|/sys); si no, se ignora con warning.
+ * En producción: ni el .env ni la unidad systemd definen WEB_APP_HTML ni
+ * WEB_INDEX_HTML, así que los candidatos de dist/ no se usan allí si el
+ * app.html lo sirve el webroot del front. dist/ es para desarrollo local.
  */
 export function shareHtmlCandidates({ env = {}, distDir }) {
-  const staticDir = resolveStaticRoot(env);
   const list = [
     env.WEB_APP_HTML,
     // WEB_INDEX_HTML era la única variable antes de app.html: su app.html hermano
     // gana a la portada que apunta.
     env.WEB_INDEX_HTML ? path.join(path.dirname(env.WEB_INDEX_HTML), 'app.html') : null,
-    `${staticDir}/app.html`,
+    `${WEBROOT_DIR}/app.html`,
     env.WEB_INDEX_HTML,
     path.join(distDir, 'app.html'),
-    `${staticDir}/index.html`,
+    `${WEBROOT_DIR}/index.html`,
     path.join(distDir, 'index.html'),
   ].filter(Boolean);
   return [...new Set(list)];

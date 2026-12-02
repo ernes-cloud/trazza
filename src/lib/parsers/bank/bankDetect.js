@@ -11,10 +11,16 @@
 
 import { parseBbvaStatement } from './bbvaParser.js';
 import { parseRevolutStatement } from './revolutParser.js';
+import { parseNorma43Statement, auditNorma43Statement } from './norma43Parser.js';
 
 const CANDIDATES = [
   { bank: 'bbva', parse: parseBbvaStatement },
   { bank: 'revolut', parse: parseRevolutStatement },
+  // Norma 43 (CSB43): its audit is per-account (the `33` footers), not the
+  // per-row running balance the other two formats carry, so it must ride
+  // along on the result instead of being recomputed by the caller with the
+  // wrong audit (which would report a multi-account file as unchecked).
+  { bank: 'norma43', parse: parseNorma43Statement, audit: auditNorma43Statement },
 ];
 
 /**
@@ -24,10 +30,12 @@ const CANDIDATES = [
 export function detectBankStatement(text) {
   if (!text || typeof text !== 'string' || text.trim() === '') return null;
 
-  for (const { bank, parse } of CANDIDATES) {
+  for (const { bank, parse, audit } of CANDIDATES) {
     try {
       const movements = parse(text);
-      if (movements.length > 0) return { bank, movements };
+      if (movements.length > 0) {
+        return audit ? { bank, movements, audit: audit(text) } : { bank, movements };
+      }
     } catch {
       // Not this bank's format — try the next one.
     }

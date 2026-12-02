@@ -6,6 +6,7 @@
 import { authHeaders } from '@/lib/authHeaders';
 import { coalesce } from '@/lib/inflight';
 import { fetchServerCalendar } from '@/lib/serverCalendar';
+import { canUseEodhdCalendar, markEodhdCalendarUnavailable } from '@/lib/eodhdAvailability';
 
 const CACHE_TTL    = 6 * 60 * 60 * 1000; // 6 hours
 const CONCURRENCY  = 12; // max parallel Nasdaq requests (avoids rate limiting)
@@ -111,18 +112,13 @@ let eodhdDivCache = null;
 let eodhdDivCacheTime = 0;
 let eodhdDivBuildPromise = null;
 
-/**
- * Sin API key de EODHD el calendario responde 403 SIEMPRE. El código reseteaba
- * la promesa en cada fallo, así que se reintentaba por CADA ticker: en la
- * consola del owner salían DOCE 403 idénticos en una sola carga, cada uno
- * consumiendo cuota del limitador de 300/min que comparten los datos de
- * mercado de verdad. Un 403 aquí es una CONFIGURACIÓN, no un fallo transitorio:
- * se aprende una vez y no se vuelve a preguntar mientras dure la sesión.
- */
-let eodhdDivUnavailable = false;
+/** Calendario de dividendos marcado no disponible: lo lleva `eodhdAvailability.js`. */
 
 async function buildEodhdDividendCalendar() {
-    if (eodhdDivUnavailable) return {};
+    // El corte por sesión (403/401 upstream) y la matriz de decisión viven en
+    // eodhdAvailability.js: única fuente de verdad, así que guardar una key en
+    // Ajustes reactiva EODHD sin recargar.
+    if (!canUseEodhdCalendar('dividends')) return {};
     if (eodhdDivCache && Date.now() - eodhdDivCacheTime < CACHE_TTL) return eodhdDivCache;
     if (eodhdDivBuildPromise) return eodhdDivBuildPromise;
 
@@ -146,8 +142,11 @@ async function buildEodhdDividendCalendar() {
                 signal: AbortSignal.timeout(15_000),
             });
             if (!r.ok) {
-                // 403/401 = no hay key configurada: es permanente, no se reintenta.
-                if (r.status === 403 || r.status === 401) eodhdDivUnavailable = true;
+                // 403/401 = no hay key configurada (o el plan no incluye el
+                // calendario): es permanente, no se reintenta esta sesión.
+                if (r.status === 403 || r.status === 401) {
+                    markEodhdCalendarUnavailable('dividends');
+                }
                 eodhdDivBuildPromise = null;
                 return {};
             }

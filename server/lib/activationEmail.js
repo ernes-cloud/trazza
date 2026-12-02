@@ -15,12 +15,10 @@
  */
 
 import { escapeHtml } from './escapeHtml.js';
+import { isInternalUser } from './funnel.js';
 import { wantsEmail } from './emailPrefs.js';
-import { getAppUrl } from './appUrl.js';
 
-function isInternalUser(row, excludeIds = []) {
-  return excludeIds.includes(row.user_id);
-}
+export const SITE = 'https://trazza.cloud';
 export const MIN_AGE_HOURS = 24;
 export const MAX_AGE_HOURS = 72;
 const HOUR_MS = 60 * 60 * 1000;
@@ -101,7 +99,6 @@ export function selectActivationCandidates({ authUsers, funnelRows, prefsByUser 
     if (!row) continue; // sin datos de cartera no se puede saber si ya importó: no se arriesga
     if (isInternalUser(row, excludeIds)) continue;
     if ((row.transactions || 0) > 0 || (row.open_positions || 0) > 0) continue;
-    if (row.beta_status === 'rejected') continue;
     const prefs = prefsByUser.get(u.id) || null;
     if (!wantsEmail(prefs, null)) continue;
     out.push({ userId: u.id, email: u.email, lang: emailLanguage(prefs, u.user_metadata?.signup_source) });
@@ -139,10 +136,9 @@ const COPY = {
  * @returns {{ subject: string, html: string, text: string }}
  */
 export function buildActivationEmail({ lang = 'es', guides = DEFAULT_GUIDES } = {}) {
-  const site = getAppUrl();
   const c = COPY[lang] || COPY.es;
   const steps = guides.filter((g) => GUIDES[g]).map((g) => ({ name: GUIDES[g].name, path: GUIDES[g][lang] || GUIDES[g].es }));
-  const url = `${site}/app/brokers`;
+  const url = `${SITE}/app/brokers`;
 
   const text = [
     c.title,
@@ -188,7 +184,7 @@ export function buildActivationEmail({ lang = 'es', guides = DEFAULT_GUIDES } = 
         </td></tr>
         <tr><td style="padding:14px 28px 18px;border-top:1px solid #f1f5f9;">
           <p style="margin:0;font-size:12px;color:#94a3b8;">
-            <a href="${site}/app/settings" style="color:#64748b;text-decoration:underline;">${escapeHtml(c.manage)}</a>
+            <a href="${SITE}/app/settings" style="color:#64748b;text-decoration:underline;">${escapeHtml(c.manage)}</a>
           </p>
         </td></tr>
       </table>

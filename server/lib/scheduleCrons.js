@@ -7,8 +7,8 @@ import { addLog } from './logBuffer.js';
 import { startNotificationCron } from '../jobs/notificationCron.js';
 import { startWeeklyReportCron } from '../jobs/weeklyReport.js';
 import { startPortfolioSnapshotsCron } from '../jobs/portfolioSnapshots.js';
-import { startActivationEmailCron } from '../jobs/activationEmail.js';
 import { startSiteVisitsCron } from '../jobs/siteVisits.js';
+import { startActivationEmailCron } from '../jobs/activationEmail.js';
 
 /** @param {NodeJS.ProcessEnv} [env] @returns {boolean} true if crons were scheduled */
 export function scheduleCrons(env = process.env) {

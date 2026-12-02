@@ -109,17 +109,19 @@ describe('inputValidation.impl — m2', () => {
     expect(body?.error).toBeTruthy();
   });
 
-  it('GET /api/admin/beta?q[]=x → 404 (beta fuera de OSS)', async () => {
-    const { status } = await jsonReq(harness.baseUrl, '/api/admin/beta?q[]=x');
-    expect(status).toBe(404);
+  it('GET /api/admin/beta?q[]=x → 400', async () => {
+    const { status, body } = await jsonReq(harness.baseUrl, '/api/admin/beta?q[]=x');
+    expect(status).toBe(400);
+    expect(body?.error).toBeTruthy();
   });
 
-  it('POST /api/admin/beta-allowlist → 404 (beta fuera de OSS)', async () => {
-    const { status } = await jsonReq(harness.baseUrl, '/api/admin/beta-allowlist', {
+  it('POST /api/admin/beta-allowlist con type:5 → 400', async () => {
+    const { status, body } = await jsonReq(harness.baseUrl, '/api/admin/beta-allowlist', {
       method: 'POST',
       body: JSON.stringify({ type: 5, value: 'evil.com' }),
     });
-    expect(status).toBe(404);
+    expect(status).toBe(400);
+    expect(body?.error).toMatch(/type/i);
   });
 
   it('GET /api/yahoo-profile/%25zz → 400 (decodeURIComponent try/catch)', async () => {

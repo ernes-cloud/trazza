@@ -1,13 +1,4 @@
-import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
-
-// Synthetic credential: enables the gate only; provider calls remain mocked.
-const SAVED_GROQ_API_KEY = process.env.GROQ_API_KEY;
-beforeAll(() => { process.env.GROQ_API_KEY = 'TDD_FAKE_GROQ_API_KEY_NOT_A_REAL_CREDENTIAL'; });
-afterAll(() => {
-  if (SAVED_GROQ_API_KEY === undefined) delete process.env.GROQ_API_KEY;
-  else process.env.GROQ_API_KEY = SAVED_GROQ_API_KEY;
-});
-
+import { describe, it, expect, vi } from 'vitest';
 
 const groqJsonCall = vi.hoisted(() => vi.fn(async () => {
   const err = new Error('rate limited');

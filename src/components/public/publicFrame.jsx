@@ -7,7 +7,7 @@ import LanguageToggle from '@/components/LanguageToggle';
 /* Paleta clara compartida con la landing (ver el bloque de tokens de
    LandingPage.jsx): calculadoras y guías son su continuación, así que van con
    el mismo papel y la misma tinta. Tema FIJO: nada de `dark:` aquí (ver
-   docs/claude/public-site.md, "Páginas públicas: papel claro, tema FIJO"). */
+   docs de desarrollo, "Páginas públicas: papel claro, tema FIJO"). */
 export const TOOL_COLORS = {
   BG: '#faf9f7',
   PANEL: '#eef2fb',
@@ -62,18 +62,57 @@ export function PublicHeader({ backTo = '/', backLabel }) {
   );
 }
 
-/** Pie de las páginas públicas. */
-export function PublicFooter() {
+/**
+ * Enlaces de pie comunes a calculadoras, guías y blog. Cada ruta TIENE que
+ * estar en PUBLIC_PAGES (lo comprueba publicFrame.test.jsx): un enlace de más
+ * sería un 404 de la SPA repetido en todas las páginas públicas.
+ */
+export const PUBLIC_FOOTER_LINKS = [
+  { to: '/calculadora-interes-compuesto', key: 'landing.footer_calc' },
+  { to: '/calculadora-dividendos', key: 'landing.footer_dividends' },
+  { to: '/calculadora-fire', key: 'landing.footer_fire' },
+  { to: '/calculadora-plusvalias', key: 'landing.footer_capital_gains' },
+  { to: '/calculadora-renta-broker', key: 'landing.footer_renta' },
+  { to: '/guias', key: 'landing.footer_guides' },
+  { to: '/blog', key: 'landing.footer_blog' },
+  { to: '/privacy', key: 'landing.footer_privacy' },
+  { to: '/terms', key: 'landing.footer_terms' },
+  { to: '/contact', key: 'landing.footer_contact' },
+];
+
+export function PublicFooterLinks() {
   const { t } = useTranslation();
   return (
-    <footer className="max-w-5xl mx-auto px-6 py-10 flex items-center justify-between">
-      <Link to="/" className="flex items-center gap-2.5">
-        <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ backgroundColor: ACCENT }}>
-          <TrendingUp className="w-3.5 h-3.5" style={{ color: '#fff' }} />
-        </div>
-        <span className="font-display font-black text-sm" style={{ color: TEXT }}>Trazza</span>
-      </Link>
-      <p className="font-ledger text-[11px] uppercase tracking-[0.14em]" style={{ color: FAINT }}>{t('landing.footer_copy', { year: new Date().getFullYear() })}</p>
+    <nav
+      aria-label={t('landing.footer_nav')}
+      className="flex flex-wrap gap-x-5 gap-y-2 font-ledger text-[11px] uppercase tracking-[0.14em] [&>a]:inline-flex [&>a]:items-center [&>a]:min-h-[40px] [&>a]:py-1 lg:[&>a]:min-h-0 lg:[&>a]:py-0"
+    >
+      {PUBLIC_FOOTER_LINKS.map(({ to, key }) => (
+        <Link key={to} to={to} className="transition-colors hover:opacity-60" style={{ color: MUTED }}>
+          {t(key)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Pie de las páginas públicas. */
+export function PublicFooter({ maxWidthClass = 'max-w-5xl' }) {
+  const { t } = useTranslation();
+  return (
+    <footer className={`${maxWidthClass} mx-auto px-6 pb-10`}>
+      <div className="flex flex-col gap-4 border-t pt-6 md:flex-row md:items-center md:justify-between" style={{ borderColor: RULE }}>
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ backgroundColor: ACCENT }}>
+            <TrendingUp className="w-3.5 h-3.5" style={{ color: '#fff' }} />
+          </div>
+          <span className="font-display font-black text-sm" style={{ color: TEXT }}>Trazza</span>
+        </Link>
+        <p className="font-ledger text-[11px] uppercase tracking-[0.14em]" style={{ color: FAINT }}>{t('landing.footer_copy', { year: new Date().getFullYear() })}</p>
+      </div>
+      <div className="mt-3">
+        <PublicFooterLinks />
+      </div>
     </footer>
   );
 }

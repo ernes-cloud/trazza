@@ -126,6 +126,10 @@ export default function BrokerGuidePage() {
             {t('guides.common.calc_link')}
             <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
+          <p className="mt-3 flex gap-3 rounded-xl px-5 py-4 text-[14px] leading-relaxed" style={{ backgroundColor: PANEL, color: MUTED }}>
+            <Info className="w-4 h-4 shrink-0 mt-0.5" style={{ color: ACCENT }} />
+            {t('guides.common.calc_fx_note')}
+          </p>
         </section>
       </article>
 

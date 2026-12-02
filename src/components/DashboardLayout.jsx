@@ -19,12 +19,13 @@ import {
   CheckCheck,
   ChevronRight,
   Calculator,
-  History,
   ShieldCheck,
+  History,
   PiggyBank,
 } from 'lucide-react';
+import { useUserPlan } from '@/hooks/useUserPlan';
 import { useSupabaseAuth } from '@/contexts/SupabaseAuthContext';
-import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { BetaBadge } from '@/components/ui/BetaBadge';
 import { supabase } from '@/lib/customSupabaseClient';
 import { currencyService } from '@/services/currencyService';
 import { annualizedTwrFromSeries } from '@/services/performanceService';
@@ -54,10 +55,16 @@ const AVATAR_GRADIENTS = [
   'from-amber-500 to-orange-600',
 ];
 
+const PLAN_BADGE = {
+  free:    { label: 'FREE',    cls: 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400' },
+  premium: { label: 'PRO',     cls: 'bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400' },
+  admin:   { label: 'ADMIN',   cls: 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400' },
+};
+
 const DashboardLayoutInner = () => {
   const { t, i18n } = useTranslation();
+  const { plan, isAdmin } = useUserPlan();
   const { user, signOut, isDemoMode } = useSupabaseAuth();
-  const { isAdmin } = useIsAdmin();
   const { preferences, loading: prefsLoading, savePreferences } = useUserPreferences();
   const navigate = useNavigate();
   const location = useLocation();
@@ -310,6 +317,10 @@ const DashboardLayoutInner = () => {
               <span className="font-display text-lg font-black tracking-tight text-slate-900 dark:text-white hidden sm:block">{t('nav.brand')}</span>
             </NavLink>
 
+            {/* Seguimos en beta aunque el acceso sea libre. Va FUERA del NavLink:
+                es una etiqueta de estado, no un enlace. */}
+            <BetaBadge className="shrink-0" />
+
             {/* Desktop nav links */}
             <nav className="hidden lg:flex items-center gap-0.5 shrink-0">
               {navItems.map(item => (
@@ -512,23 +523,28 @@ const DashboardLayoutInner = () => {
                             <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{emailName}</p>
                             <p className="text-[11px] text-slate-400 truncate">{user?.email}</p>
                           </div>
+                          {plan && (
+                            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full shrink-0 ${PLAN_BADGE[plan]?.cls || PLAN_BADGE.free.cls}`}>
+                              {PLAN_BADGE[plan]?.label || 'FREE'}
+                            </span>
+                          )}
                         </div>
                       </div>
 
                       {/* Menu items */}
                       <div className="px-2 py-2 space-y-0.5">
+                        {isAdmin && (
+                          <NavLink to="/app/admin" onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all"
+                          >
+                            <ShieldCheck className="w-4 h-4" /> {t('nav.admin_dashboard')}
+                          </NavLink>
+                        )}
                         <NavLink to="/app/settings" onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-all"
                         >
                           <Settings className="w-4 h-4" /> {t('nav.settings')}
                         </NavLink>
-                        {isAdmin && (
-                          <NavLink to="/app/admin" onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-all"
-                          >
-                            <ShieldCheck className="w-4 h-4" /> {t('nav.admin_dashboard')}
-                          </NavLink>
-                        )}
                       </div>
 
                       <div className="px-2 pb-2 pt-0.5 border-t border-slate-100 dark:border-slate-800">
@@ -662,6 +678,7 @@ const DashboardLayoutInner = () => {
                       <TrendingUp className="w-4 h-4 text-white" />
                     </div>
                     <span className="font-display text-lg font-black tracking-tight text-slate-900 dark:text-white">{t('nav.brand')}</span>
+                    <BetaBadge />
                   </div>
                   <button onClick={() => setMobileMenuOpen(false)} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
                     <X className="w-4 h-4" />

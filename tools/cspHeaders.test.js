@@ -4,41 +4,51 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * Cabeceras de seguridad exportables: plantilla Docker (en el árbol OSS) + helmet en Express.
- * La copia de producción en deploy/nginx/ se comprueba en tools/cspHeaders.nginx.test.js.
+ * CSP versionada (snippet HTML + copia en /share/). M1: script-src sin
+ * 'unsafe-inline' ni 'unsafe-eval', y las dos copias idénticas.
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DOCKER_SNIPPET = path.join(
-  ROOT,
-  'docker/nginx/templates/snippets/html-headers.conf.template',
-);
+const SNIPPET = path.join(ROOT, 'deploy/nginx/snippets/trazza-html-headers.conf');
+const CONF = path.join(ROOT, 'deploy/nginx/trazza.cloud.conf');
 
 const stripComments = (text) => text.split('\n').map((l) => l.replace(/(^|\s)#.*$/, '')).join('\n');
 const CSP_RE = /add_header Content-Security-Policy "([^"]+)" always;/g;
+
+/** Valor de la CSP normalizado (espacios colapsados) desde un .conf. */
+function normalizedCspFrom(filePath) {
+  const text = stripComments(fs.readFileSync(filePath, 'utf8'));
+  const values = [...text.matchAll(CSP_RE)].map((m) => m[1].trim().replace(/\s+/g, ' '));
+  expect(values.length, `CSP en ${path.relative(ROOT, filePath)}`).toBe(1);
+  return values[0];
+}
+
+function allCsps() {
+  return [
+    ...stripComments(fs.readFileSync(SNIPPET, 'utf8')).matchAll(CSP_RE),
+    ...stripComments(fs.readFileSync(CONF, 'utf8')).matchAll(CSP_RE),
+  ].map((m) => m[1]);
+}
 
 function scriptSrc(csp) {
   const part = csp.split(';').map((s) => s.trim()).find((s) => s.startsWith('script-src '));
   return part ? part.slice('script-src '.length).split(/\s+/) : [];
 }
 
-describe('CSP headers exportables (Docker + Express)', () => {
-  it('la plantilla Docker declara CSP sin unsafe-inline ni unsafe-eval en script-src', () => {
-    expect(fs.existsSync(DOCKER_SNIPPET), 'falta docker/nginx/.../html-headers.conf.template').toBe(true);
-    const text = stripComments(fs.readFileSync(DOCKER_SNIPPET, 'utf8'));
-    const values = [...text.matchAll(CSP_RE)].map((m) => m[1]);
-    expect(values.length).toBeGreaterThanOrEqual(1);
-    for (const csp of values) {
-      const valuesSrc = scriptSrc(csp);
-      expect(valuesSrc, csp).not.toContain("'unsafe-inline'");
-      expect(valuesSrc, csp).not.toContain("'unsafe-eval'");
-      expect(valuesSrc).toContain("'self'");
+describe('CSP headers (M-B)', () => {
+  it('script-src no contiene unsafe-inline ni unsafe-eval', () => {
+    const csps = allCsps();
+    expect(csps.length).toBeGreaterThanOrEqual(2);
+    for (const csp of csps) {
+      const values = scriptSrc(csp);
+      expect(values, csp).not.toContain("'unsafe-inline'");
+      expect(values, csp).not.toContain("'unsafe-eval'");
     }
   });
 
-  it('Express usa helmet (cabeceras); CSP HTML la delega al proxy', () => {
-    const src = fs.readFileSync(path.join(ROOT, 'server/app.js'), 'utf8');
-    expect(src).toMatch(/app\.use\(\s*helmet\(/);
-    expect(src).toMatch(/contentSecurityPolicy:\s*false/);
+  it('CSP de snippet y trazza.cloud.conf son idénticas (valor Content-Security-Policy normalizado)', () => {
+    const fromSnippet = normalizedCspFrom(SNIPPET);
+    const fromConf = normalizedCspFrom(CONF);
+    expect(fromSnippet).toBe(fromConf);
   });
 });

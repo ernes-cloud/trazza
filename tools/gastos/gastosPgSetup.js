@@ -71,12 +71,18 @@ const MIGRATIONS_DIR = path.join(ROOT, 'supabase/migrations');
 /** Nombre de migración de Gastos (semilla o posterior: expense/savings/recurring/prefs/core RLS). */
 export function isGastosMigrationFilename(filename) {
   return /(?:^|\d_)(expense|savings_goals|savings_initial_balance|recurring_end_alerts|user_preferences|core_tables_rls)(?:[._]|$)/.test(filename)
-    || filename.includes('expense_');
+    || filename.includes('expense_')
+    || filename.includes('merchant_rules');
 }
 
 export function lastGastosMigrationSeed() {
   return GASTOS_MIGRATION_SEEDS[GASTOS_MIGRATION_SEEDS.length - 1];
 }
+
+/** Aplicada solo por test:pg P1-4 tras sembrar filas sin currency (harness P0-2). */
+export const GASTOS_MIGRATION_SETUP_DENYLIST = new Set([
+  '20261112000100_expense_budgets_goals_currency.sql',
+]);
 
 export function listGastosMigrationFilenames() {
   const lastSeed = lastGastosMigrationSeed();
@@ -87,6 +93,7 @@ export function listGastosMigrationFilenames() {
     isGastosMigrationFilename(f)
     && f > lastSeed
     && !GASTOS_MIGRATION_SEEDS.includes(f)
+    && !GASTOS_MIGRATION_SETUP_DENYLIST.has(f)
   ));
   return [...GASTOS_MIGRATION_SEEDS, ...extras];
 }
@@ -109,30 +116,6 @@ CREATE TABLE IF NOT EXISTS auth.users (
 CREATE TABLE IF NOT EXISTS public.transactions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   position_id uuid REFERENCES public.positions(id)
-);
-
-CREATE TABLE IF NOT EXISTS public.notifications (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id),
-  title text NOT NULL,
-  message text NOT NULL,
-  is_read boolean DEFAULT false,
-  created_at timestamptz DEFAULT timezone('utc'::text, now()) NOT NULL,
-  link text,
-  type text,
-  send_email boolean DEFAULT true NOT NULL
-);
-
--- OSS baseline: 20260716_core_tables_rls also ALTERs imported_data.
-CREATE TABLE IF NOT EXISTS public.imported_data (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
-  broker_id uuid REFERENCES public.brokers(id) ON DELETE CASCADE,
-  transactions jsonb DEFAULT '[]'::jsonb NOT NULL,
-  prices jsonb DEFAULT '{}'::jsonb NOT NULL,
-  ticker_map jsonb DEFAULT '{}'::jsonb NOT NULL,
-  updated_at timestamptz DEFAULT now(),
-  UNIQUE (user_id, broker_id)
 );
 
 CREATE TABLE IF NOT EXISTS public.user_preferences (
@@ -270,8 +253,8 @@ export function policyRolesByTable(pg, tables = GASTOS_TABLES) {
 export function fixtureSql() {
   return `
     INSERT INTO auth.users (id, email) VALUES
-      ('${U_A}', 'a@example.com'),
-      ('${U_B}', 'b@example.com')
+      ('${U_A}', 'a@test.local'),
+      ('${U_B}', 'b@test.local')
     ON CONFLICT (id) DO NOTHING;
 
     INSERT INTO public.user_preferences (user_id) VALUES

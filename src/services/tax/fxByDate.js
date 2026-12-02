@@ -45,7 +45,7 @@ const daysBetween = (fromIso, toIso) => {
  * `transactions.fx_rate` es transaction_currency → EUR (COMMENT de la migración
  * 20260610), así que solo vale si la preferida es EUR y lo que se convierte es
  * la divisa de la propia fila (no, p. ej., una comisión facturada en EUR sobre
- * una acción en USD). A 2026-10 ningún parser lo rellena (ver docs/claude/finance.md).
+ * una acción en USD). A 2026-10 ningún parser lo rellena (ver docs de desarrollo).
  * @returns {number|null}
  */
 export function brokerFxFor(row, currency, preferredCurrency = 'EUR') {

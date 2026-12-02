@@ -43,16 +43,13 @@ create table if not exists public.ticker_mappings (
 
 alter table public.ticker_mappings enable row level security;
 
-drop policy if exists ticker_mappings_select on public.ticker_mappings;
 create policy ticker_mappings_select on public.ticker_mappings
   for select to authenticated using (true);
 
-drop policy if exists ticker_mappings_insert on public.ticker_mappings;
 create policy ticker_mappings_insert on public.ticker_mappings
   for insert to authenticated with check (true);
 
 -- Updates allowed so wrong auto-resolutions can be corrected; the client only
 -- overwrites 'auto' rows (manual assignments are authoritative).
-drop policy if exists ticker_mappings_update on public.ticker_mappings;
 create policy ticker_mappings_update on public.ticker_mappings
   for update to authenticated using (true) with check (true);

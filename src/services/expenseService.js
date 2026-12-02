@@ -17,6 +17,7 @@
 // imports de siempre siguen valiendo.
 
 export * from './expenses/fx.js';
+export * from './expenses/amountDisplay.js';
 export * from './expenses/entries.js';
 export * from './expenses/recurring.js';
 export * from './expenses/summaries.js';

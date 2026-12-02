@@ -3,14 +3,17 @@
 
 import Decimal from 'decimal.js';
 import { D, monthKeyToParts } from './internal.js';
-import { monthKeyOf, isTemplate } from './entries.js';
+import { monthKeyOf, isTemplate, isTransferLeg } from './entries.js';
 import { templateNetForMonth } from './recurring.js';
 import {
   convertExpenseAmount,
   convertEntryForAggregate,
+  convertAmountForAggregate,
   excludedShape,
   attachExclusions,
 } from './fx.js';
+
+const ROUND = Decimal.ROUND_HALF_UP;
 
 const fxSlice = (opts = {}) => (opts.preferredCurrency
   ? { preferredCurrency: opts.preferredCurrency, rates: opts.rates || {} }
@@ -21,7 +24,7 @@ const sumByType = (entries, fxOpts) => {
   let expenses = new Decimal(0);
   const excluded = [];
   for (const e of entries) {
-    if (isTemplate(e)) continue;
+    if (isTemplate(e) || isTransferLeg(e)) continue;
     const conv = convertEntryForAggregate(e, fxOpts);
     if (!conv.convertible) {
       excluded.push(excludedShape(e));
@@ -74,7 +77,7 @@ export function computeAnnualSeries(entries = [], opts = {}) {
   }));
   const excluded = [];
   for (const e of entries) {
-    if (isTemplate(e)) continue;
+    if (isTemplate(e) || isTransferLeg(e)) continue;
     const mk = monthKeyOf(e.entry_date);
     if (!mk || !mk.startsWith(`${year}-`)) continue;
     const b = buckets[monthKeyToParts(mk).month - 1];
@@ -109,7 +112,7 @@ export function computeCategoryBreakdown(entries = [], opts = {}) {
   const byCategory = {};
   const excluded = [];
   for (const e of entries) {
-    if (isTemplate(e) || e.type !== type) continue;
+    if (isTemplate(e) || isTransferLeg(e) || e.type !== type) continue;
     const mk = monthKeyOf(e.entry_date) || '';
     if (month ? mk !== scope : !mk.startsWith(scope)) continue;
     const conv = convertEntryForAggregate(e, fxOpts);
@@ -137,7 +140,7 @@ export function computeCategoryBreakdownRange(entries = [], opts = {}) {
   let total = new Decimal(0);
   const excluded = [];
   for (const e of entries) {
-    if (isTemplate(e) || e.type !== type) continue;
+    if (isTemplate(e) || isTransferLeg(e) || e.type !== type) continue;
     const day = (e.entry_date || '').split('T')[0];
     if (!day || (from && day < from) || (to && day > to)) continue;
     const conv = convertEntryForAggregate(e, fxOpts);
@@ -170,7 +173,7 @@ export function computeDailyTotals(entries = [], opts = {}) {
   const days = {};
   const excluded = [];
   for (const e of entries) {
-    if (isTemplate(e) || monthKeyOf(e.entry_date) !== mk) continue;
+    if (isTemplate(e) || isTransferLeg(e) || monthKeyOf(e.entry_date) !== mk) continue;
     const day = Number((e.entry_date || '').split('T')[0].slice(8, 10));
     if (!Number.isFinite(day) || day < 1) continue;
     const conv = convertEntryForAggregate(e, fxOpts);
@@ -253,20 +256,56 @@ export function computeAnnualSeriesWithProjection({ entries = [], templates = []
 /**
  * Budget status per expense category for one month.
  * `budgets` = { [categorySlug]: monthlyLimit } (from user_preferences.expense_budgets).
- * → [{ category, limit, spent, pct }] sorted by consumption desc; categories
- * without a positive limit are skipped.
+ * Compares spent and limit in `budgetsCurrency` (null/undefined → preferredCurrency).
+ * → [{ category, limit, spent, pct, currency, notConvertible?, excludedCount? }]
  */
 export function computeBudgetStatus(entries = [], budgets = {}, opts = {}) {
-  const spentByCat = computeCategoryBreakdown(entries, { ...opts, type: 'expense' });
+  const {
+    year, month, budgetsCurrency, rates = {}, preferredCurrency,
+  } = opts;
+  const compareCurrency = (budgetsCurrency != null && budgetsCurrency !== '')
+    ? String(budgetsCurrency).trim().toUpperCase()
+    : String(preferredCurrency || '').trim().toUpperCase() || 'EUR';
+  const mk = `${year}-${String(month).padStart(2, '0')}`;
+
+  const spentByCat = {};
+  const excludedByCat = {};
+  const allExcluded = [];
+
+  for (const e of entries) {
+    if (isTemplate(e) || isTransferLeg(e) || e.type !== 'expense') continue;
+    if (monthKeyOf(e.entry_date) !== mk) continue;
+    const cat = e.category || 'other';
+    const conv = convertAmountForAggregate(e.amount, e.currency, compareCurrency, rates);
+    if (!conv.convertible) {
+      allExcluded.push(excludedShape(e));
+      excludedByCat[cat] = (excludedByCat[cat] || 0) + 1;
+      continue;
+    }
+    spentByCat[cat] = (spentByCat[cat] || new Decimal(0)).plus(conv.value);
+  }
+
   const statuses = Object.entries(budgets)
     .filter(([, limit]) => D(limit).gt(0))
     .map(([category, limit]) => {
-      const spent = spentByCat.find((c) => c.category === category)?.value || 0;
       const lim = D(limit).toNumber();
-      return { category, limit: lim, spent, pct: D(spent).div(lim).times(100).toNumber() };
+      const spentDec = spentByCat[category] || new Decimal(0);
+      const spent = spentDec.toDecimalPlaces(2, ROUND).toNumber();
+      const exCount = excludedByCat[category] || 0;
+      const row = {
+        category,
+        limit: lim,
+        spent,
+        pct: D(spent).div(lim).times(100).toNumber(),
+        currency: compareCurrency,
+        notConvertible: exCount > 0,
+        excludedCount: exCount,
+      };
+      return row;
     })
     .sort((a, b) => b.pct - a.pct);
-  return attachExclusions(statuses, spentByCat.excluded || []);
+
+  return attachExclusions(statuses, allExcluded);
 }
 
 const prevMonthOf = (year, month) => (month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 });
@@ -317,7 +356,7 @@ export function computeBalanceSeries({ entries = [], templates = [], year, today
   const yearStart = `${year}-01`;
   const excluded = [];
   for (const e of entries) {
-    if (isTemplate(e)) continue;
+    if (isTemplate(e) || isTransferLeg(e)) continue;
     const mk = monthKeyOf(e.entry_date);
     if (!mk || mk >= yearStart) continue;
     const conv = convertEntryForAggregate(e, fxOpts);
@@ -341,6 +380,8 @@ export function computeBalanceSeries({ entries = [], templates = [], year, today
  * expenses booked in coming months) are excluded — they haven't happened yet,
  * so counting them would wrongly drag the accumulated savings down. Without
  * `today` it sums every entry (all-time).
+ * → `{ balance, notConvertible?, excluded?, excludedCount? }`, same exclusion
+ * flags as the other aggregates.
  */
 export function computeTotalSavedBalance(entries = [], initialBalance = 0, today = null, fxOpts = null) {
   const todayKey = today ? monthKeyOf(today) : null;
@@ -348,7 +389,8 @@ export function computeTotalSavedBalance(entries = [], initialBalance = 0, today
     ? entries.filter((e) => { const mk = monthKeyOf(e.entry_date); return mk && mk <= todayKey; })
     : entries;
   const sums = sumByType(rows, fxOpts);
-  return D(initialBalance).plus(sums.income).minus(sums.expenses).toNumber();
+  const balance = D(initialBalance).plus(sums.income).minus(sums.expenses).toNumber();
+  return attachExclusions({ balance }, sums.excluded);
 }
 
 // Below this many months of real history the non-recurring average is noise
@@ -385,7 +427,7 @@ export function projectAnnualSavings(opts = {}) {
   const valid = Number.isFinite(todayYear) && Number.isFinite(todayMonth);
 
   const prefix = `${year}-`;
-  const yearEntries = entries.filter((e) => !isTemplate(e) && (monthKeyOf(e.entry_date) || '').startsWith(prefix));
+  const yearEntries = entries.filter((e) => !isTemplate(e) && !isTransferLeg(e) && (monthKeyOf(e.entry_date) || '').startsWith(prefix));
   const isRealized = (e) => {
     if (!valid || year < todayYear) return true;
     if (year > todayYear) return false;
@@ -447,6 +489,7 @@ export function projectAnnualSavings(opts = {}) {
       let recurringActual = new Decimal(0);
       let firstDataMonth = null;
       for (const e of realizedRows) {
+        if (isTransferLeg(e)) continue;
         const entryMonth = Number((monthKeyOf(e.entry_date) || '').slice(5, 7));
         if (firstDataMonth === null || entryMonth < firstDataMonth) firstDataMonth = entryMonth;
         if (!e.recurring_source_id) continue;

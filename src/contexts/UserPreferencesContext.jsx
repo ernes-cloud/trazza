@@ -12,12 +12,13 @@
  * - Toda escritura pasa por `savePreferences(patch)`: hace el upsert y, SOLO si
  *   va bien, mezcla el cambio en el estado — así todas las superficies ven el
  *   valor nuevo sin releer, y un fallo no deja en pantalla un dato que no existe.
- * - En este árbol OSS no hay columna `plan` ni trigger de plan: los elimina
- *   `20261107000200_oss_cleanup_plan.sql`. El cliente no envía ni lee `plan`.
+ * - `plan` es una columna de AUTORIZACIÓN que el cliente no puede cambiar (trigger
+ *   guard_plan_column); reenviarla con el mismo valor está permitido.
  */
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useSupabaseAuth } from '@/contexts/SupabaseAuthContext';
+import { setUserEodhdKeyConfigured } from '@/lib/eodhdAvailability';
 
 const UserPreferencesContext = createContext(null);
 
@@ -70,6 +71,16 @@ export function UserPreferencesProvider({ children }) {
   }, [userId]);
 
   const view = selectPreferencesView(state, userId);
+
+  // TRZ-9: la disponibilidad del calendario EODHD en cliente depende de si el
+  // usuario tiene key en Ajustes. Este es el UNICO lugar que lee/escribe
+  // user_preferences (CLAUDE.md), así que aquí se sincroniza la señal: carga,
+  // guardado (el estado nuevo pasa por este mismo estado) y cierre de sesión
+  // (preferences null ⇒ false) quedan cubiertos con un solo efecto.
+  useEffect(() => {
+    setUserEodhdKeyConfigured(Boolean(view.preferences?.eodhd_api_key));
+  }, [view.preferences?.eodhd_api_key]);
+
   const value = useMemo(
     () => ({ ...view, refresh, savePreferences }),
     [view.preferences, view.loading, view.error, refresh, savePreferences], // eslint-disable-line react-hooks/exhaustive-deps

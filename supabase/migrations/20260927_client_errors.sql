@@ -51,7 +51,6 @@ ALTER TABLE public.client_errors ENABLE ROW LEVEL SECURITY;
 --
 -- Al reaparecer un error ya marcado como resuelto, `resolved_at` vuelve a NULL:
 -- una regresión tiene que salir de nuevo en la lista, no quedarse enterrada.
--- grant-exempt: service_role
 CREATE OR REPLACE FUNCTION public.record_client_error(
   p_fingerprint     TEXT,
   p_kind            TEXT,
@@ -89,9 +88,6 @@ $$;
 -- SECURITY DEFINER y escribe sin comprobar nada, así que expuesta a `anon`
 -- permitiría inundar la tabla desde fuera. Mismo criterio que la limpieza del
 -- 2026-09-26 sobre `increment_ai_usage`.
-REVOKE ALL ON FUNCTION public.record_client_error(
+REVOKE EXECUTE ON FUNCTION public.record_client_error(
   TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT
 ) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_client_error(
-  TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT
-) TO service_role;

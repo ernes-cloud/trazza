@@ -2,16 +2,7 @@
  * Error handler REAL de createApp (no réplica): JSON mal formado → 400 claro;
  * 413/415 de body-parser; TypeError async → 500 genérico sin filtrar err.message.
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-
-// Synthetic credential: enables the gate only; provider calls remain mocked.
-const SAVED_GROQ_API_KEY = process.env.GROQ_API_KEY;
-beforeAll(() => { process.env.GROQ_API_KEY = 'TDD_FAKE_GROQ_API_KEY_NOT_A_REAL_CREDENTIAL'; });
-afterAll(() => {
-  if (SAVED_GROQ_API_KEY === undefined) delete process.env.GROQ_API_KEY;
-  else process.env.GROQ_API_KEY = SAVED_GROQ_API_KEY;
-});
-
+import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
 
 let app;
@@ -47,7 +38,7 @@ describe('error handler (createApp)', () => {
   });
 
   it('body > límite 512kb → 413 Payload too large', async () => {
-    const big = JSON.stringify({ name: 'x', email: 'a@example.com', message: 'm'.repeat(600 * 1024) });
+    const big = JSON.stringify({ name: 'x', email: 'a@b.co', message: 'm'.repeat(600 * 1024) });
     const res = await request(app)
       .post('/api/contact')
       .set('Content-Type', 'application/json')

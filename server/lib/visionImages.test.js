@@ -14,7 +14,7 @@ describe('IMG_DATAURL_RE', () => {
     expect(IMG_DATAURL_RE.test(webp)).toBe(true);
     expect(IMG_DATAURL_RE.test('data:application/pdf;base64,JVBERi0=')).toBe(false);
     expect(IMG_DATAURL_RE.test('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false);
-    expect(IMG_DATAURL_RE.test('https://example.com/a.png')).toBe(false);
+    expect(IMG_DATAURL_RE.test('https://example.test/a.png')).toBe(false);
   });
 });
 

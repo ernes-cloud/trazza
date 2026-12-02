@@ -3,12 +3,15 @@
 
 import Decimal from 'decimal.js';
 import { D, nextMonthKey } from './internal.js';
-import { monthKeyOf, isTemplate } from './entries.js';
+import { monthKeyOf, isTemplate, isTransferLeg } from './entries.js';
 import {
+  convertAmountForAggregate,
   convertEntryForAggregate,
   excludedShape,
   attachExclusions,
 } from './fx.js';
+
+const ROUND = Decimal.ROUND_HALF_UP;
 
 const fxSlice = (opts = {}) => (opts.preferredCurrency
   ? { preferredCurrency: opts.preferredCurrency, rates: opts.rates || {} }
@@ -34,8 +37,13 @@ const fxSlice = (opts = {}) => (opts.preferredCurrency
  *   rows:Array<{category:string,value:number,pct:number}>, firstDate:string|null,
  *   lastDate:string|null, allocated:number|null, pct:number|null, overGoal:boolean }}
  */
-export function computeProjectSummary(entries = [], { projectId, goal = null, preferredCurrency, rates } = {}) {
-  const fxOpts = fxSlice({ preferredCurrency, rates });
+export function computeProjectSummary(entries = [], { projectId, goal = null, preferredCurrency, rates, ratesByTarget } = {}) {
+  const pref = String(preferredCurrency || '').trim().toUpperCase() || 'EUR';
+  const targetCurrency = goal?.currency
+    ? String(goal.currency).trim().toUpperCase()
+    : pref;
+  const rateMap = ratesByTarget?.[targetCurrency] || rates || {};
+
   const byCategory = {};
   let spent = new Decimal(0);
   let refunded = new Decimal(0);
@@ -45,59 +53,63 @@ export function computeProjectSummary(entries = [], { projectId, goal = null, pr
   const excluded = [];
 
   for (const e of entries) {
-    if (isTemplate(e) || !projectId || e.project_id !== projectId) continue;
-    const conv = convertEntryForAggregate(e, fxOpts);
+    if (isTemplate(e) || isTransferLeg(e) || !projectId || e.project_id !== projectId) continue;
     const day = (e.entry_date || '').split('T')[0] || null;
     count += 1;
     if (day) {
       if (!firstDate || day < firstDate) firstDate = day;
       if (!lastDate || day > lastDate) lastDate = day;
     }
+    const conv = convertAmountForAggregate(e.amount, e.currency, targetCurrency, rateMap);
     if (e.type === 'income') {
       if (!conv.convertible) {
         excluded.push(excludedShape(e));
         continue;
       }
-      refunded = refunded.plus(new Decimal(conv.value));
+      refunded = refunded.plus(conv.value);
       continue;
     }
     if (!conv.convertible) {
       excluded.push(excludedShape(e));
       continue;
     }
-    const amt = new Decimal(conv.value);
     const cat = e.category || 'other';
-    byCategory[cat] = (byCategory[cat] || new Decimal(0)).plus(amt);
-    spent = spent.plus(amt);
+    byCategory[cat] = (byCategory[cat] || new Decimal(0)).plus(conv.value);
+    spent = spent.plus(conv.value);
   }
 
   const total = spent.minus(refunded);
+  const spentNum = spent.toDecimalPlaces(2, ROUND).toNumber();
+  const refundedNum = refunded.toDecimalPlaces(2, ROUND).toNumber();
+  const totalNum = total.toDecimalPlaces(2, ROUND).toNumber();
+
   const rows = Object.entries(byCategory)
     .map(([category, value]) => ({
       category,
-      value: value.toNumber(),
-      // El % es sobre el GASTO bruto, no sobre el neto: con devoluciones el neto
-      // puede ser menor que una categoría suelta y los porcentajes pasarían de 100.
+      value: value.toDecimalPlaces(2, ROUND).toNumber(),
       pct: spent.gt(0) ? value.div(spent).times(100).toNumber() : 0,
     }))
     .sort((a, b) => b.value - a.value);
 
   const allocatedRaw = goal ? D(goal.allocated_amount || 0) : null;
   const allocated = allocatedRaw ? allocatedRaw.toNumber() : null;
+  const hasExclusions = excluded.length > 0;
 
   return attachExclusions({
-    total: total.toNumber(),
-    spent: spent.toNumber(),
-    refunded: refunded.toNumber(),
+    total: totalNum,
+    spent: spentNum,
+    refunded: refundedNum,
     count,
     rows,
     firstDate,
     lastDate,
     allocated,
-    pct: allocatedRaw && allocatedRaw.gt(0)
-      ? total.div(allocatedRaw).times(100).toNumber()
-      : null,
-    overGoal: !!(allocatedRaw && allocatedRaw.gt(0) && total.gt(allocatedRaw)),
+    pct: hasExclusions || !allocatedRaw?.gt(0)
+      ? null
+      : total.div(allocatedRaw).times(100).toNumber(),
+    overGoal: hasExclusions
+      ? false
+      : !!(allocatedRaw && allocatedRaw.gt(0) && total.gt(allocatedRaw)),
   }, excluded);
 }
 
@@ -122,7 +134,7 @@ export function computeMoneyFlow(entries = [], opts = {}) {
   const { year, month, preferredCurrency, rates } = opts;
   const fxOpts = fxSlice({ preferredCurrency, rates });
   const mk = `${year}-${String(month).padStart(2, '0')}`;
-  const rows = entries.filter((e) => !isTemplate(e) && monthKeyOf(e.entry_date) === mk);
+  const rows = entries.filter((e) => !isTemplate(e) && !isTransferLeg(e) && monthKeyOf(e.entry_date) === mk);
   const excluded = [];
 
   // Per category: how many movements and the largest of them (for the hover card)
@@ -255,7 +267,11 @@ export function isGoalClosed(goal, today) {
  * neededPerMonth, isOpen, hasTarget, hasDeadline, completed, expired, closed,
  * released, overspent }.
  */
-export function computeGoalProgress({ goal, today, spent = 0 } = {}) {
+export function computeGoalProgress({ goal, today, spent = 0, preferredCurrency } = {}) {
+  const pref = String(preferredCurrency || '').trim().toUpperCase() || 'EUR';
+  const currency = goal?.currency
+    ? String(goal.currency).trim().toUpperCase()
+    : pref;
   const target = D(goal?.target_amount);
   const assigned = D(goal?.allocated_amount || 0);
   // `spent` = lo ya gastado a través de los proyectos enlazados. El sobre es un
@@ -316,6 +332,7 @@ export function computeGoalProgress({ goal, today, spent = 0 } = {}) {
   const remaining = hasTarget ? Decimal.max(target.minus(progressBase), 0) : new Decimal(0);
 
   return {
+    currency,
     // Con la meta conseguida se muestra lo asignado (congelado); si no, el saldo.
     allocated: progressBase.toNumber(),
     balance: allocated.toNumber(),        // saldo real del sobre, siempre
@@ -357,14 +374,35 @@ export function computeGoalProgress({ goal, today, spent = 0 } = {}) {
  * cualquier fallo dejaría el saldo mintiendo para siempre.
  */
 export function computeGoalSpendingByGoal(projects = [], entries = [], fxOpts = null) {
+  const opts = fxOpts || {};
+  const pref = String(opts.preferredCurrency || '').trim().toUpperCase() || 'EUR';
+  const goalsById = Object.fromEntries((opts.goals || []).map((g) => [g.id, g]));
   const out = {};
+  const allExcluded = [];
+
   for (const project of projects) {
     if (!project?.goal_id) continue;
-    const summaryOpts = { projectId: project.id, ...(fxOpts || {}) };
-    const { total } = computeProjectSummary(entries, summaryOpts);
-    out[project.goal_id] = (out[project.goal_id] || new Decimal(0)).plus(D(total));
+    const goal = goalsById[project.goal_id];
+    const goalCurrency = goal?.currency
+      ? String(goal.currency).trim().toUpperCase()
+      : pref;
+    const rates = opts.ratesByTarget?.[goalCurrency] || opts.rates || {};
+    const summary = computeProjectSummary(entries, {
+      projectId: project.id,
+      goal,
+      preferredCurrency: pref,
+      rates,
+    });
+    if (summary.excluded?.length) {
+      allExcluded.push(...summary.excluded);
+    }
+    out[project.goal_id] = (out[project.goal_id] || new Decimal(0)).plus(D(summary.total));
   }
-  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.toNumber()]));
+  const mapped = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.toNumber()]));
+  if (allExcluded.length) {
+    return attachExclusions(mapped, allExcluded);
+  }
+  return mapped;
 }
 
 /**
@@ -377,16 +415,44 @@ export function computeGoalSpendingByGoal(projects = [], entries = [], fxOpts = 
  * `today` habilita el vencimiento: sin él, una meta con la fecha pasada seguiría
  * reteniendo su dinero (las completadas se excluyen con o sin fecha).
  */
-export function computeAllocatedTotal(goals = [], spendingByGoal = {}, { today = null } = {}) {
-  return goals.reduce((sum, g) => {
-    // Una meta cerrada (completada o vencida sin alcanzarse) devuelve su saldo
-    // al ahorro disponible: deja de contar aquí. Sin `today` no hay vencimiento
-    // que evaluar, pero las completadas se excluyen igual.
-    if (isGoalClosed(g, today)) return sum;
+export function computeAllocatedTotal(goals = [], spendingByGoal = {}, opts = {}) {
+  const { today = null, preferredCurrency, rates = {} } = opts;
+  const fxMode = preferredCurrency != null && String(preferredCurrency).trim() !== '';
+  const pref = fxMode ? String(preferredCurrency).trim().toUpperCase() : null;
+
+  let total = new Decimal(0);
+  const excluded = [];
+
+  for (const g of goals) {
+    if (isGoalClosed(g, today)) continue;
     const allocated = D(g.allocated_amount || 0);
     const spent = D(spendingByGoal[g.id] || 0);
-    // Nunca negativo: si el viaje se pasó del sobre, el exceso ya bajó del ahorro
-    // total por su propio gasto; restarlo otra vez aquí lo contaría dos veces.
-    return sum.plus(Decimal.max(allocated.minus(spent), 0));
-  }, new Decimal(0)).toNumber();
+    const remaining = Decimal.max(allocated.minus(spent), 0);
+
+    if (!fxMode) {
+      total = total.plus(remaining);
+      continue;
+    }
+
+    const goalCur = g.currency
+      ? String(g.currency).trim().toUpperCase()
+      : pref;
+
+    if (goalCur === pref) {
+      total = total.plus(remaining);
+      continue;
+    }
+
+    const rate = rates[goalCur];
+    if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {
+      excluded.push({ id: g.id, currency: goalCur });
+      continue;
+    }
+    total = total.plus(remaining.times(rate));
+  }
+
+  return attachExclusions(
+    { total: total.toDecimalPlaces(2, ROUND).toNumber() },
+    excluded,
+  );
 }

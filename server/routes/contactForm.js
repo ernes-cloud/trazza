@@ -1,11 +1,8 @@
 import { sendEmail } from '../lib/emailTransport.js';
-import { isEmailConfigured } from '../lib/emailConfig.js';
 import { addLog }      from '../lib/logBuffer.js';
 import { escapeHtml }  from '../lib/escapeHtml.js';
-import { getContactEmail } from '../lib/appContact.js';
-import { getAppHostname } from '../lib/appUrl.js';
 
-const CONTACT_TO = getContactEmail();
+const CONTACT_TO = process.env.CONTACT_EMAIL || 'hola@trazza.cloud';
 
 export const MAX_NAME_CHARS = 100;
 export const MAX_EMAIL_CHARS = 254;
@@ -116,7 +113,7 @@ export function buildContactEmail({ name, email, message }) {
           <tr>
             <td align="center" style="padding:16px 40px 24px;background-color:rgba(255,255,255,0.02);">
               <p style="margin:0;font-size:11px;color:#1e293b;">
-                Sent via ${getAppHostname()}/contact · Reply directly to this email to respond to ${n}
+                Sent via trazza.cloud/contact · Reply directly to this email to respond to ${n}
               </p>
             </td>
           </tr>
@@ -133,7 +130,6 @@ export function buildContactEmail({ name, email, message }) {
 export const contactForm = async (req, res) => {
   const form = sanitizeContact(req.body);
   if (!form.ok) return res.status(400).json({ error: form.error });
-  if (!isEmailConfigured()) return res.status(503).json({ error: 'email_not_configured' });
   const { name, email } = form;
 
   try {

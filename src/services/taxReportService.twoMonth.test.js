@@ -310,7 +310,7 @@ describe('informe fiscal — divisas y datos incompletos con la regla', () => {
   // mira el FIFO de la pantalla (cola por ISIN+divisa, fifoAnalytics). Valores
   // homogéneos = mismo ISIN (art. 37.2 LIRPF), sea cual sea el mercado o la
   // divisa. Desaparecen fifoMismatch/profitScreen: el informe y la pantalla
-  // pueden diferir con mercados mezclados, a propósito (docs/claude/finance.md).
+  // pueden diferir con mercados mezclados, a propósito (docs de desarrollo).
   it('mismo ISIN comprado en EUR y en USD: un solo FIFO por ISIN, sin marcas de «pantalla»', () => {
     const r = report([
       B('01-01-2025', 10, 100),

@@ -55,7 +55,6 @@ ALTER TABLE public.asset_price_force_log ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.asset_price_force_log FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.asset_price_force_log TO service_role;
 
--- grant-exempt: service_role
 CREATE OR REPLACE FUNCTION public.force_asset_price(
   p_asset_id uuid,
   p_new_price numeric,

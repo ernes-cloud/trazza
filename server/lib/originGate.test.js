@@ -10,12 +10,12 @@ describe('isOriginAllowed', () => {
 
   it('permite listas allowed/dev', () => {
     expect(isOriginAllowed('https://evil.example', {
-      allowed: ['https://example.com'],
+      allowed: ['https://trazza.cloud'],
       dev: ['http://localhost:3000'],
       isProd: true,
     })).toBe(false);
-    expect(isOriginAllowed('https://example.com', {
-      allowed: ['https://example.com'],
+    expect(isOriginAllowed('https://trazza.cloud', {
+      allowed: ['https://trazza.cloud'],
       isProd: true,
     })).toBe(true);
   });
@@ -29,7 +29,7 @@ describe('originGate vía createApp (supertest real)', () => {
   beforeAll(async () => {
     prevOrigins = process.env.ALLOWED_ORIGINS;
     prevNodeEnv = process.env.NODE_ENV;
-    process.env.ALLOWED_ORIGINS = 'https://example.com';
+    process.env.ALLOWED_ORIGINS = 'https://trazza.cloud';
     process.env.NODE_ENV = 'production';
     process.env.DISABLE_CRONS = '1';
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -58,7 +58,7 @@ describe('originGate vía createApp (supertest real)', () => {
   });
 
   it('Origin permitido llega a la ruta', async () => {
-    const res = await request(app).get('/health').set('Origin', 'https://example.com');
+    const res = await request(app).get('/health').set('Origin', 'https://trazza.cloud');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
   });

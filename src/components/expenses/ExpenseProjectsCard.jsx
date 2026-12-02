@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plane, Plus, Pencil, Trash2, ChevronDown } from 'lucide-react';
 import { categoryLabel, computeProjectSummary } from '@/services/expenseService';
+import { formatExpenseRowAmount } from '@/services/expenses/amountDisplay.js';
 
 // Misma paleta categórica que el donut de reparto: un mismo gasto debe llevar el
 // mismo color en las dos superficies o el usuario deja de fiarse de los colores.
@@ -21,6 +22,9 @@ const COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'
  */
 const ExpenseProjectsCard = ({
   projects = [], entries = [], goalsById = {}, fxOpts, formatMoney, formatPercent = (p) => `${p.toFixed(0)}%`,
+  preferredCurrency = 'EUR',
+  ratesByTarget = {},
+  privacyMode = false,
   onAdd, onEdit, onDelete,
 }) => {
   const { t } = useTranslation();
@@ -29,14 +33,36 @@ const ExpenseProjectsCard = ({
   const summaries = useMemo(() => {
     const map = {};
     for (const p of projects) {
+      const goal = p.goal_id ? goalsById[p.goal_id] : null;
+      const goalCur = goal?.currency
+        ? String(goal.currency).trim().toUpperCase()
+        : String(fxOpts?.preferredCurrency || preferredCurrency || 'EUR').trim().toUpperCase();
+      const rates = ratesByTarget[goalCur] || fxOpts?.rates || {};
       map[p.id] = computeProjectSummary(entries, {
         projectId: p.id,
-        goal: p.goal_id ? goalsById[p.goal_id] : null,
-        ...fxOpts,
+        goal,
+        preferredCurrency: fxOpts?.preferredCurrency || preferredCurrency,
+        rates,
       });
     }
     return map;
-  }, [projects, entries, goalsById, fxOpts]);
+  }, [projects, entries, goalsById, fxOpts, preferredCurrency, ratesByTarget]);
+
+  const projectAmount = (amount, goal) => {
+    const cur = goal?.currency
+      ? String(goal.currency).trim().toUpperCase()
+      : String(fxOpts?.preferredCurrency || preferredCurrency || 'EUR').trim().toUpperCase();
+    return formatExpenseRowAmount(
+      { amount, currency: cur, type: 'expense' },
+      {
+        preferredCurrency: fxOpts?.preferredCurrency || preferredCurrency,
+        rates: ratesByTarget[cur] || fxOpts?.rates || {},
+        signed: false,
+        privacyMode,
+        notConvertibleLabel: t('expenses.no_conversion'),
+      },
+    );
+  };
 
   const dateRangeLabel = (project, s) => {
     const from = (project.start_date || s.firstDate || '').split('T')[0];
@@ -69,6 +95,7 @@ const ExpenseProjectsCard = ({
         <ul className="mt-4 space-y-3">
           {projects.map((project) => {
             const s = summaries[project.id];
+            const goal = project.goal_id ? goalsById[project.goal_id] : null;
             const isOpen = expandedId === project.id;
             const range = dateRangeLabel(project, s);
             return (
@@ -101,16 +128,24 @@ const ExpenseProjectsCard = ({
                 </div>
 
                 <p className="mt-2 font-ledger text-2xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white wrap-break-word">
-                  {formatMoney(s.total, 0)}
+                  {projectAmount(s.total, goal)}
                 </p>
+                {s.notConvertible && (
+                  <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
+                    {t('expenses.goals_not_convertible', { count: s.excludedCount || 0 })}
+                  </p>
+                )}
                 {s.refunded > 0 && (
                   <p className="text-[11px] text-slate-400 font-ledger tabular-nums">
-                    {t('expenses.projects_net_hint', { spent: formatMoney(s.spent, 0), refunded: formatMoney(s.refunded, 0) })}
+                    {t('expenses.projects_net_hint', {
+                      spent: projectAmount(s.spent, goal),
+                      refunded: projectAmount(s.refunded, goal),
+                    })}
                   </p>
                 )}
 
                 {/* Comparación con el sobre: solo si hay uno enlazado. */}
-                {s.allocated !== null && s.pct !== null && (
+                {s.allocated !== null && s.pct !== null && !s.notConvertible && (
                   <div className="mt-2">
                     <div className="relative h-2 rounded-full bg-slate-100 dark:bg-slate-700/60 overflow-hidden">
                       <div
@@ -120,10 +155,19 @@ const ExpenseProjectsCard = ({
                     </div>
                     <p className={`text-[11px] mt-1 font-ledger tabular-nums ${s.overGoal ? 'text-rose-500 dark:text-rose-400' : 'text-slate-400'}`}>
                       {s.overGoal
-                        ? t('expenses.projects_over_goal', { value: formatMoney(s.total - s.allocated, 0), allocated: formatMoney(s.allocated, 0) })
-                        : t('expenses.projects_of_goal', { pct: formatPercent(s.pct), allocated: formatMoney(s.allocated, 0) })}
+                        ? t('expenses.projects_over_goal', {
+                          value: projectAmount(s.total - s.allocated, goal),
+                          allocated: projectAmount(s.allocated, goal),
+                        })
+                        : t('expenses.projects_of_goal', {
+                          pct: formatPercent(s.pct),
+                          allocated: projectAmount(s.allocated, goal),
+                        })}
                     </p>
                   </div>
+                )}
+                {s.allocated !== null && s.pct === null && s.notConvertible && (
+                  <p className="text-[11px] text-slate-400 mt-2">{t('expenses.no_conversion')}</p>
                 )}
 
                 {/* Desglose por categoría — el motivo de existir del widget */}
@@ -142,8 +186,8 @@ const ExpenseProjectsCard = ({
                               style={{ width: `${row.pct}%`, backgroundColor: COLORS[i % COLORS.length] }}
                             />
                           </span>
-                          <span className="font-ledger text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0 w-20 text-right">
-                            {formatMoney(row.value, 0)} · {formatPercent(row.pct)}
+                          <span className="font-ledger text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0 w-28 text-right">
+                            {projectAmount(row.value, goal)} · {formatPercent(row.pct)}
                           </span>
                         </li>
                       ))}

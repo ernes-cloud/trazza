@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // npm run mutants — pruebas de mutación de las reglas que más cuesta ver romperse
-// (regla de los dos meses, informe fiscal, deploy/deploy-vps.sh). Lista en ./mutants.mjs.
+// (regla de los dos meses, informe fiscal). Lista en ./mutants.mjs.
 //
 //   node tools/mutants/run-mutants.mjs            todos
 //   node tools/mutants/run-mutants.mjs <id>...    solo esos

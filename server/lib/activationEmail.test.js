@@ -4,7 +4,7 @@ import { selectActivationCandidates, buildActivationEmail, pickGuides, emailLang
 const NOW = new Date('2026-10-04T12:00:00Z');
 const hoursAgo = (h) => new Date(NOW.getTime() - h * 3600_000).toISOString();
 const authUser = (over = {}) => ({
-  id: 'u1', email: 'ana@example.com', email_confirmed_at: hoursAgo(30), created_at: hoursAgo(30),
+  id: 'u1', email: 'ana@example.test', email_confirmed_at: hoursAgo(30), created_at: hoursAgo(30),
   app_metadata: {}, user_metadata: {}, ...over,
 });
 const funnelRow = (over = {}) => ({ user_id: 'u1', transactions: 0, open_positions: 0, brokers: 0, beta_status: 'approved', ...over });
@@ -12,7 +12,7 @@ const select = (users, rows, extra = {}) => selectActivationCandidates({ authUse
 
 describe('selectActivationCandidates', () => {
   it('elige a quien se registró hace 24–72 h, confirmó el email y no tiene operaciones', () => {
-    expect(select([authUser()], [funnelRow()])).toEqual([{ userId: 'u1', email: 'ana@example.com', lang: 'es' }]);
+    expect(select([authUser()], [funnelRow()])).toEqual([{ userId: 'u1', email: 'ana@example.test', lang: 'es' }]);
   });
 
   it('respeta la ventana: ni antes de 24 h ni las cuentas antiguas', () => {
@@ -74,8 +74,8 @@ describe('buildActivationEmail', () => {
   it('lleva los pasos, un botón al importador y el enlace de Ajustes', () => {
     const { subject, html, text } = buildActivationEmail({ lang: 'es', guides: ['degiro'] });
     expect(subject).toMatch(/cartera/);
-    expect(html).toContain('https://example.com/app/brokers');
-    expect(html).toContain('https://example.com/app/settings');
+    expect(html).toContain('https://trazza.cloud/app/brokers');
+    expect(html).toContain('https://trazza.cloud/app/settings');
     expect(html).toContain('Estado de cuenta');
     expect(html).not.toContain('Trading 212');
     expect(text).toContain('DeGiro: Actividad');

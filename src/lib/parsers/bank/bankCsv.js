@@ -37,6 +37,105 @@ export const BANK_MOVEMENT_KINDS = /** @type {const} */ ([
  * cell containing the delimiter or a quote, and a bank concept legitimately
  * contains commas ("BAR PEPE, S.L."), so a plain `.split()` corrupts rows.
  */
+/**
+ * Quote-aware CSV split into records (rows). Newlines inside quoted cells do not
+ * end a record; delimiter inside quotes does not split a field.
+ *
+ * @param {string} text
+ * @param {string} delimiter
+ * @returns {string[][]}
+ */
+export function splitCsvRecords(text, delimiter = ';') {
+  const records = [];
+  let row = [];
+  let cur = '';
+  let inQuote = false;
+
+  const pushCell = () => {
+    row.push(cur);
+    cur = '';
+  };
+
+  const pushRow = () => {
+    pushCell();
+    records.push(row.map((c) => c.trim()));
+    row = [];
+    cur = '';
+  };
+
+  const src = String(text ?? '');
+  for (let i = 0; i < src.length; i += 1) {
+    const ch = src[i];
+    if (ch === '"') {
+      if (inQuote && src[i + 1] === '"') {
+        cur += '"';
+        i += 1;
+      } else {
+        inQuote = !inQuote;
+      }
+    } else if (ch === delimiter && !inQuote) {
+      pushCell();
+    } else if (!inQuote && (ch === '\n' || ch === '\r')) {
+      if (ch === '\r' && src[i + 1] === '\n') i += 1;
+      pushRow();
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur !== '' || row.length > 0) pushRow();
+  return records.filter((r) => r.some((c) => c !== ''));
+}
+
+/**
+ * Amount parse with an explicit decimal separator (generic CSV mapping).
+ * Never infers the separator from the cell shape — `14.8` with sep `,` must not become 148.
+ */
+export function parseAmountWithDecimal(raw, decimalSeparator) {
+  let cleaned = String(raw ?? '').replace(/[€$£\s\u00A0]/g, '').trim();
+  if (cleaned === '') return NaN;
+
+  let negative = false;
+  if (cleaned.startsWith('(') && cleaned.endsWith(')')) {
+    negative = true;
+    cleaned = cleaned.slice(1, -1).trim();
+  } else if (cleaned.endsWith('-') && !cleaned.startsWith('-')) {
+    negative = true;
+    cleaned = cleaned.slice(0, -1).trim();
+  } else if (cleaned.startsWith('-')) {
+    negative = true;
+    cleaned = cleaned.slice(1);
+  }
+
+  let normalized = cleaned;
+  const hasComma = cleaned.includes(',');
+  const hasDot = cleaned.includes('.');
+
+  if (decimalSeparator === ',') {
+    if (hasComma) {
+      normalized = cleaned.replace(/\./g, '').replace(',', '.');
+    } else if (hasDot) {
+      if (/^\d+\.\d+$/.test(cleaned)) {
+        normalized = cleaned;
+      } else {
+        return NaN;
+      }
+    }
+  } else if (hasComma && !hasDot) {
+    return NaN;
+  } else if (hasComma && hasDot) {
+    normalized = cleaned.replace(/,/g, '');
+  } else if (!hasComma && hasDot) {
+    if (!/^\d+\.\d+$/.test(cleaned) && !/^\d{1,3}(\.\d{3})+\.\d+$/.test(cleaned)) {
+      return NaN;
+    }
+    normalized = hasComma ? cleaned.replace(/,/g, '') : cleaned;
+  }
+
+  const signed = negative ? `-${normalized}` : normalized;
+  if (!/^-?\d+(\.\d+)?$/.test(signed)) return NaN;
+  return parseFloat(signed);
+}
+
 export function splitDelimitedLine(line, delimiter = ';') {
   const cells = [];
   let cur = '';
@@ -91,6 +190,12 @@ export function parseBankAmount(raw) {
 
 const DMY_RE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 
+/** True when y-m-d is a real calendar day (UTC, no rollover). */
+function isValidCalendarYmd(y, m, d) {
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 /**
  * 'DD/MM/YYYY' → 'YYYY-MM-DD'. Returns null for anything else, which is how
  * callers detect preamble/footer rows: a statement row without a valid date is
@@ -100,9 +205,11 @@ export function parseDmyDate(raw) {
   const m = String(raw ?? '').trim().match(DMY_RE);
   if (!m) return null;
   const [, dd, mm, yyyy] = m;
+  const year = Number(yyyy);
   const month = Number(mm);
   const day = Number(dd);
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (!isValidCalendarYmd(year, month, day)) return null;
   return `${yyyy}-${mm}-${dd}`;
 }
 
@@ -120,7 +227,11 @@ export function parseIsoDateTime(raw) {
   const m = String(raw ?? '').trim().match(ISO_DATETIME_RE);
   if (!m) return null;
   const [, yyyy, mm, dd] = m;
-  if (Number(mm) < 1 || Number(mm) > 12 || Number(dd) < 1 || Number(dd) > 31) return null;
+  const year = Number(yyyy);
+  const month = Number(mm);
+  const day = Number(dd);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (!isValidCalendarYmd(year, month, day)) return null;
   return `${yyyy}-${mm}-${dd}`;
 }
 
@@ -173,4 +284,26 @@ export function auditRunningBalance(movements = []) {
   const winner = desc.length <= asc.length ? 'desc' : 'asc';
   const mismatches = winner === 'desc' ? desc : asc;
   return { ok: mismatches.length === 0, direction: winner, checked: rows.length - 1, mismatches };
+}
+
+/**
+ * Decodes a statement file buffer the banks actually produce: UTF-8 when the
+ * bytes are valid UTF-8, falling back to Windows-1252 otherwise. Many Spanish
+ * banks still export Norma 43 in Latin-1 — reading with `file.text()` (which
+ * always decodes UTF-8) corrupts Ñ and accented vowels to U+FFFD, which would
+ * then break `merchantRules` matching and the deterministic `import_key`.
+ *
+ * Strict-first is the point: a valid UTF-8 file must never be half-decoded as
+ * Windows-1252, and an invalid byte anywhere is proof the file is NOT UTF-8.
+ *
+ * @param {ArrayBuffer|Uint8Array} buffer
+ * @returns {string}
+ */
+export function decodeStatementBuffer(buffer) {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
 }

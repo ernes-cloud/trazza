@@ -38,7 +38,7 @@ describe('m-3 route wrapping and 415 contract', () => {
       .post('/api/contact')
       .set('Content-Type', 'application/json')
       .set('Content-Encoding', 'zstd')
-      .send('{"name":"A","email":"a@example.com","message":"hi"}');
+      .send('{"name":"A","email":"a@x.com","message":"hi"}');
 
     expect(res.status).toBe(415);
     expect(res.body).toEqual({ error: 'Unsupported media type' });
@@ -63,7 +63,7 @@ describe('m-3 route wrapping and 415 contract', () => {
     const res = await request(app)
       .post('/api/contact')
       .set('Content-Type', 'application/json')
-      .send({ name: 'Ana', email: 'ana@example.com', message: 'hola' });
+      .send({ name: 'Ana', email: 'ana@example.test', message: 'hola' });
     const dt = Date.now() - t0;
 
     expect(contactForm).toHaveBeenCalled();

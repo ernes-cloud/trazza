@@ -136,7 +136,7 @@ sequenceDiagram
 ### Prerequisites
 
 - Node.js ≥ 22
-- A Supabase project ([cloud](https://supabase.com) or [self-hosted Docker](./docs/self-hosting.md))
+- A Supabase project ([cloud](https://supabase.com) or [self-hosted Docker](#docker-recommended-for-production-like-runs))
 
 ### Local development
 
@@ -160,7 +160,7 @@ To try the UI with built-in sample data, set `VITE_DEMO_EMAIL` and `VITE_DEMO_PA
 
 ### Docker (recommended for production-like runs)
 
-> **Tested path:** `docker compose --profile cloud up --build` is the profile verified in CI and for local production-like runs. The **`self-hosted` profile is EXPERIMENTAL and UNTESTED** — use it only if you accept breakage and missing features; details in [docs/self-hosting.md](./docs/self-hosting.md).
+> **Tested path:** `docker compose --profile cloud up --build` is the profile verified in CI and for local production-like runs. The **`self-hosted` profile is EXPERIMENTAL and UNTESTED** — use it only if you accept breakage and missing features; details in [Docker](#docker-recommended-for-production-like-runs) below.
 
 **Supabase Cloud** — external project, app + nginx only (tested):
 
@@ -173,7 +173,7 @@ docker compose --profile cloud up --build
 **Self-hosted Supabase (EXPERIMENTAL, UNTESTED)** — adds Postgres, GoTrue, PostgREST, Kong, and migrations:
 
 ```bash
-# See docs/self-hosting.md for JWT_SECRET, keys, and first admin
+# For JWT_SECRET, keys, and first admin: see the Docker section above and .env.example
 docker compose --profile self-hosted up --build
 ```
 
@@ -181,7 +181,7 @@ docker compose --profile self-hosted up --build
 
 - **nginx (`web` service)** serves the Vite `dist/` output on port **80** (mapped to `HTTP_PORT`, default **8080**).
 - **Express (`app` service)** listens on **`PORT`** (default **4000**). It exposes **`GET /health`** and all `/api/*`, `/webhooks/*`, and `/share-data/*` routes. It does **not** serve `dist/`; nginx proxies those paths to the app.
-- **`WEB_STATIC_ROOT`:** set to the real webroot that serves the built front (Compose uses `/app/dist`). `/share` fails if the HTML is not found there. Default: `/srv/www/<host>`. Details: [docs/self-hosting.md](./docs/self-hosting.md).
+- **`WEB_STATIC_ROOT`:** set to the real webroot that serves the built front (Compose uses `/app/dist`). `/share` fails if the HTML is not found there. Default: `/srv/www/<host>`. Details: `.env.example` and the [Docker](#docker-recommended-for-production-like-runs) section.
 
 ## Project layout
 
@@ -228,7 +228,7 @@ Full CI also runs `npm run build` and the Playwright smokes (`npm run test:e2e`,
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep changes focused, don’t invent product behavior that isn’t in the tree, and run `npm run lint` and `npm test` before you open a PR. For self-hosting questions, start from [docs/self-hosting.md](./docs/self-hosting.md).
+Issues and pull requests are welcome. Please keep changes focused, don’t invent product behavior that isn’t in the tree, and run `npm run lint` and `npm test` before you open a PR. For self-hosting questions, start from the [Quick start](#quick-start) section and `.env.example`.
 
 ## License
 
@@ -238,4 +238,4 @@ Released under the [MIT License](./LICENSE). Copyright (c) 2026 Trazza.
 
 ## Security
 
-See [SECURITY.md](./SECURITY.md). Self-hosting hardening and backups: [docs/self-hosting.md](./docs/self-hosting.md).
+See [SECURITY.md](./SECURITY.md). Self-hosting hardening and backups: the [Quick start](#quick-start) section and `.env.example`.

@@ -11,7 +11,7 @@
  * Signals (either one is enough):
  *   - `assets.asset_class` reads "cash" in any casing
  *   - `assets.ticker` starts with CASH (the CASH_EUR / CASH_USD convention every
- *     writer in the app uses: import planner and ensureCashPosition)
+ *     writer in the app uses: importPlanner, ensureCashPosition, CarteraPage)
  */
 export function isCashPosition(p) {
   const assetClass = p?.assets?.asset_class;

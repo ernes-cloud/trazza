@@ -5,16 +5,37 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog';
+import { ALL_CURRENCIES } from '@/components/CurrencySelector.jsx';
 
 import { parseAmountInput, localTodayIso } from '@/services/expenseService';
 
-const EMPTY_FORM = { name: '', target_amount: '', target_date: '', start_date: '' };
+const EMPTY_FORM = { name: '', target_amount: '', target_date: '', start_date: '', currency: 'EUR' };
+
+export function initialGoalCurrency({ preferredCurrency, initial } = {}) {
+  if (initial?.currency) return String(initial.currency).trim().toUpperCase();
+  return String(preferredCurrency || 'EUR').trim().toUpperCase();
+}
+
+export function buildSavingsGoalPayload(form) {
+  const hasAmount = String(form.target_amount || '').trim() !== '';
+  const amount = hasAmount ? parseAmountInput(form.target_amount) : null;
+  return {
+    name: String(form.name || '').trim(),
+    target_amount: amount,
+    target_date: form.target_date || null,
+    start_date: form.start_date,
+    currency: String(form.currency || '').trim().toUpperCase(),
+  };
+}
+
+export function isGoalFormValid(form) {
+  return Boolean(String(form.name || '').trim());
+}
 
 /**
- * Add/Edit dialog for a purpose-based savings goal. Pure presentation:
- * `onSubmit(payload)` resolves the save (returns true on success).
+ * Add/Edit dialog for a purpose-based savings goal.
  */
-const SavingsGoalDialog = ({ open, onOpenChange, initial, onSubmit }) => {
+const SavingsGoalDialog = ({ open, onOpenChange, initial, onSubmit, preferredCurrency = 'EUR' }) => {
   const { t } = useTranslation();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -23,14 +44,16 @@ const SavingsGoalDialog = ({ open, onOpenChange, initial, onSubmit }) => {
   useEffect(() => {
     if (!open) return;
     setErrors({});
-    const today = localTodayIso(); // resolved on open, from the LOCAL date
+    const today = localTodayIso();
+    const currency = initialGoalCurrency({ preferredCurrency, initial });
     setForm(initial ? {
       name: initial.name || '',
       target_amount: String(initial.target_amount ?? ''),
       target_date: (initial.target_date || '').split('T')[0],
       start_date: (initial.start_date || today).split('T')[0],
-    } : { ...EMPTY_FORM, start_date: today });
-  }, [open, initial]);
+      currency,
+    } : { ...EMPTY_FORM, start_date: today, currency: initialGoalCurrency({ preferredCurrency }) });
+  }, [open, initial, preferredCurrency]);
 
   const update = (field, value) => {
     setErrors((e) => ({ ...e, [field]: false }));
@@ -38,10 +61,6 @@ const SavingsGoalDialog = ({ open, onOpenChange, initial, onSubmit }) => {
   };
 
   const handleSubmit = async () => {
-    // Importe y fecha son OPCIONALES: sin ellos esto es un sobre libre
-    // ("gasolina", "restaurante"), donde solo se acumula dinero. Solo se valida
-    // lo que el usuario haya rellenado — exigir un objetivo inventado para poder
-    // apartar dinero era justamente lo que sobraba.
     const hasAmount = form.target_amount.trim() !== '';
     const amount = hasAmount ? parseAmountInput(form.target_amount) : null;
     const nextErrors = {
@@ -55,12 +74,7 @@ const SavingsGoalDialog = ({ open, onOpenChange, initial, onSubmit }) => {
     }
     setIsSaving(true);
     try {
-      const ok = await onSubmit({
-        name: form.name.trim(),
-        target_amount: amount,
-        target_date: form.target_date || null,
-        start_date: form.start_date,
-      });
+      const ok = await onSubmit(buildSavingsGoalPayload(form));
       if (ok) onOpenChange(false);
     } finally {
       setIsSaving(false);
@@ -89,9 +103,18 @@ const SavingsGoalDialog = ({ open, onOpenChange, initial, onSubmit }) => {
               onChange={(e) => update('name', e.target.value)}
             />
           </div>
-          {/* items-end: con "(opcional)" la etiqueta de la izquierda se va a dos
-              líneas y la de la derecha no, así que sin esto los dos campos
-              quedaban a distinta altura. */}
+          <div>
+            <label className={labelClass}>{t('expenses.goals_form_currency')}</label>
+            <select
+              className={inputClass(false)}
+              value={form.currency}
+              onChange={(e) => update('currency', e.target.value)}
+            >
+              {ALL_CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>{c.code}</option>
+              ))}
+            </select>
+          </div>
           <div className="grid grid-cols-2 gap-3 items-end">
             <div>
               <label className={labelClass}>
@@ -124,9 +147,6 @@ const SavingsGoalDialog = ({ open, onOpenChange, initial, onSubmit }) => {
               {errors.target_date && <p className="text-xs text-rose-500 mt-1">{t('expenses.goals_form_target_date_invalid')}</p>}
             </div>
           </div>
-          {/* Poka-yoke: decir qué pasa si los dejas vacíos, en el momento en que
-              los estás mirando. Sin esto, un campo opcional sin explicar se lee
-              como un campo que se te ha olvidado rellenar. */}
           <p className="-mt-1 text-[11px] text-slate-400">{t('expenses.goals_form_envelope_hint')}</p>
           <div>
             <label className={labelClass}>{t('expenses.goals_form_start_date')}</label>

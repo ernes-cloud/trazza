@@ -18,7 +18,7 @@ describe('redactCsvSample — preserva estructura, elimina PII', () => {
   it('redacta emails y cuentas IBKR', () => {
     const input = [
       'Date,Account,Description',
-      '2026-01-01,U1234567,Dividend for john.doe@example.com',
+      '2026-01-01,U1234567,Dividend for john.doe@gmail.com',
     ].join('\n');
 
     const out = redactCsvSample(input);
@@ -26,7 +26,7 @@ describe('redactCsvSample — preserva estructura, elimina PII', () => {
     expect(out).toContain('[account]');
     expect(out).toContain('[email]');
     expect(out).not.toContain('U1234567');
-    expect(out).not.toContain('john.doe@example.com');
+    expect(out).not.toContain('john.doe@gmail.com');
   });
 
   it('redacta secuencias de 9+ dígitos pero conserva importes y fechas', () => {

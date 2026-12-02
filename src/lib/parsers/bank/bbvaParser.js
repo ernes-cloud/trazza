@@ -82,7 +82,10 @@ export class BbvaParseError extends Error {
 function resolveColumns(rows) {
   const headerIndex = rows.findIndex((cells) => {
     const labels = cells.map(normalizeLabel);
-    return labels.includes(HEADERS.concept) && labels.includes(HEADERS.amount);
+    const hasConceptImporte = labels.includes(HEADERS.concept) && labels.includes(HEADERS.amount);
+    const hasValueDate = labels.includes(HEADERS.valueDate);
+    const hasDetailOrBalance = labels.includes(HEADERS.detail) || labels.includes(HEADERS.balance);
+    return hasConceptImporte && hasValueDate && hasDetailOrBalance;
   });
   if (headerIndex === -1) {
     throw new BbvaParseError('No BBVA "Movimientos" header row found', 'bbva_header_missing');

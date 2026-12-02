@@ -39,7 +39,6 @@ CREATE OR REPLACE FUNCTION increment_ai_usage(
 RETURNS integer
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_count integer;

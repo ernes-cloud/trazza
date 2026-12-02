@@ -9,10 +9,16 @@ import { absoluteUrl, SITE_NAME, OG_IMAGE, structuredDataFor } from '@/lib/siteM
  *
  * `noindex` para lo que no debe salir en Google (la cartera compartida por
  * enlace es pública para quien tenga el enlace, no para el mundo).
+ *
+ * `items` va a `structuredDataFor` (ItemList de `blog_index`). Es obligatorio
+ * reenviarlo: react-helmet BORRA al hidratar los `script[data-react-helmet]`
+ * del prerender y los vuelve a escribir desde esta llamada. Si un componente
+ * pasa `schema` sin lo que ese esquema necesita, el JSON-LD del HTML
+ * prerenderizado desaparece del DOM en cuanto carga el JS.
  */
-export default function SeoHead({ title, description, path = '/', type = 'website', schema = null, noindex = false, lang }) {
+export default function SeoHead({ title, description, path = '/', type = 'website', schema = null, items, noindex = false, lang }) {
   const url = absoluteUrl(path);
-  const ld = schema ? structuredDataFor(schema, { title, description, url }) : [];
+  const ld = schema ? structuredDataFor(schema, { title, description, url, items }) : [];
   return (
     <Helmet>
       {lang && <html lang={lang} />}

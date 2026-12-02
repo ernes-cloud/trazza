@@ -11,7 +11,7 @@
  * para quien operó. Aproximación consciente: la LIQUIDEZ se toma con el valor
  * de hoy (no hay un saldo de caja histórico fiable por día).
  *
- * Uso (en /srv/trazza-server):
+ * Uso (en el directorio del backend desplegado):
  *   node scripts/backfillSnapshots.mjs 2026-09-25 2026-10-01 [--write] [--user=<uuid>]
  * Sin --write solo imprime lo que escribiría.
  */

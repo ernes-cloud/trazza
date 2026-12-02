@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   GASTOS_MIGRATION_SEEDS,
   GASTOS_MIGRATIONS,
+  GASTOS_MIGRATION_SETUP_DENYLIST,
   lastGastosMigrationSeed,
   listGastosMigrationFilenames,
 } from './gastosPgSetup.js';
@@ -32,7 +33,9 @@ describe('setup de migraciones de Gastos', () => {
     const lastSeed = lastGastosMigrationSeed();
     const posterior = onDisk.filter((f) => f > lastSeed && GASTOS_POSTERIOR_RE.test(f));
     const applied = new Set(listGastosMigrationFilenames());
-    const missing = posterior.filter((f) => !applied.has(f));
+    const missing = posterior.filter(
+      (f) => !applied.has(f) && !GASTOS_MIGRATION_SETUP_DENYLIST.has(f),
+    );
     expect(
       missing,
       `el setup no aplica migraciones de Gastos posteriores a ${lastSeed}: ${missing.join(', ')}`,

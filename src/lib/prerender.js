@@ -11,7 +11,7 @@
  * En el navegador NO se hidrata (createRoot, no hydrateRoot): React sustituye
  * ese HTML en su primer render, así que una diferencia entre lo prerenderizado
  * y lo que pinta el cliente (idioma guardado en EN, tamaños de Recharts,
- * animaciones) no rompe nada. Ver docs/claude/public-site.md → Prerender.
+ * animaciones) no rompe nada. Ver docs de desarrollo → Prerender.
  */
 
 export const PRERENDER_START = '<!--prerender:start-->';

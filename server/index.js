@@ -12,8 +12,7 @@
  * The Vite frontend proxies /api/validate-import to this server.
  * In production, configure your reverse proxy (nginx/caddy) accordingly.
  *
- * Production: run from the server/ directory (systemd WorkingDirectory=…),
- * ExecStart=node index.js — this file ALWAYS listens when executed
+ * Production: this file ALWAYS listens when executed as a systemd service.
  * (no isDirectRun path compare). createApp lives in app.js; tests import app.js,
  * never this file (importing it would bind a port).
  */
@@ -22,25 +21,14 @@ import './loadEnv.js';
 import { createApp }                    from './app.js';
 import { addLog }                       from './lib/logBuffer.js';
 import { scheduleCrons }                from './lib/scheduleCrons.js';
-import { getAppUrl }                    from './lib/appUrl.js';
 
 const PORT = process.env.PORT || 4000;
-
-function assertAppUrl() {
-  try {
-    getAppUrl();
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error(`[trazza-server] FATAL: ${msg}`);
-    process.exit(1);
-  }
-}
+const HOST = process.env.HOST || '127.0.0.1';
 
 function startServer() {
-  assertAppUrl();
   const app = createApp();
 
-  app.listen(PORT, () => {
+  app.listen(PORT, HOST, () => {
     console.log(`[trazza-server] Listening on http://localhost:${PORT}`);
     addLog('info', 'system', `Server started on port ${PORT}`);
     scheduleCrons();

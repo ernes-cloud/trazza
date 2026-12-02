@@ -11,9 +11,6 @@ e2e/artifacts
 .playwright-mcp
 deploy
 .gitlab-ci.yml
-docs/claude/production.md
-docs/claude/growth.md
-docs/claude/history.md
 SERVIDOR.md
 Plans.md
 plugins/visual-editor

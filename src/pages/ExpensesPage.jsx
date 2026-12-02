@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Helmet } from 'react-helmet';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -26,6 +26,8 @@ import { useExpensePreferences } from '@/hooks/useExpensePreferences';
 import { usePortfolioInvested } from '@/hooks/usePortfolioInvested';
 import { useExpenseRates } from '@/hooks/useExpenseRates';
 import { normalizeAlertPrefs } from '@/services/recurringEndAlerts';
+import { useBankImport } from '@/hooks/useBankImport';
+import { undoTransferGroup } from '@/services/expenses/transferMatcher';
 import { fetchExpenseImportKeys } from '@/services/expenses/paginatedFetch';
 import { applyExpenseImportKeysResult } from '@/services/expenses/expenseFetchResult';
 import {
@@ -103,15 +105,32 @@ const ExpensesPage = () => {
     entries, templates, loading, refreshing, addEntry, updateEntry, deleteEntry, setTemplateActive,
     reload: reloadEntries,
   } = useExpenseEntries(user?.id);
-  const { goals, addGoal, updateGoal, deleteGoal, setAllocation, setGoalCompleted } = useSavingsGoals(user?.id);
+  const { handleBankImportConfirm } = useBankImport({
+    supabase,
+    userId: user?.id,
+    toast,
+    t,
+    reloadEntries,
+  });
+
+  const handleUndoTransfer = useCallback(async (row) => {
+    if (!user?.id || !row?.transfer_group_id) return;
+    await undoTransferGroup(supabase, { userId: user.id, groupId: row.transfer_group_id });
+    await reloadEntries(false);
+  }, [user?.id, reloadEntries]);
   const { projects, addProject, updateProject, deleteProject } = useExpenseProjects(user?.id);
   // Estado que sale de la fila de preferencias + el gate initReady (ver el hook).
   const {
     initReady, preferredCurrency,
     savingsGoal, setSavingsGoal, initialBalance, setInitialBalance,
-    budgets, setBudgets, customCategories, setCustomCategories,
+    budgets, setBudgets, budgetsCurrency, saveBudgets,
+    customCategories, setCustomCategories,
     savedWidgets, setSavedWidgets, alertPrefsRaw,
   } = useExpensePreferences(user?.id);
+  const { goals, addGoal, updateGoal, deleteGoal, setAllocation, setGoalCompleted } = useSavingsGoals(
+    user?.id,
+    { preferredCurrency },
+  );
 
   const now = new Date();
   const [activeTab, setActiveTab] = useState('monthly');
@@ -131,6 +150,16 @@ const ExpensesPage = () => {
   // import_key values already stored, so the preview can show what it will SKIP
   // instead of silently dropping rows (statements overlap by design).
   const [importedKeys, setImportedKeys] = useState(() => new Set());
+  const openBankImport = async () => {
+    // import_key completo vía fetchExpenseImportKeys (paginatedFetch)
+    const result = await fetchExpenseImportKeys(supabase, user.id);
+    applyExpenseImportKeysResult(result, {
+      setImportedKeys,
+      setIsBankImportOpen,
+      toast,
+      t,
+    });
+  };
   // Se lee con la MISMA normalización que el cron: la campanita solo aparece si
   // de verdad va a llegar un aviso.
   const alertsOn = (() => {
@@ -198,7 +227,9 @@ const ExpensesPage = () => {
   // month, which flips a day early on the 1st for any timezone east of UTC.
   const today = localTodayIso();
   const currentMonthKey = monthKeyOf(today) || '';
-  const { fxOpts, foreignCurrencies } = useExpenseRates(entries, templates, preferredCurrency);
+  const { fxOpts, rates, ratesByTarget, foreignCurrencies } = useExpenseRates(
+    entries, templates, preferredCurrency, { budgetsCurrency, goals },
+  );
 
   const maskMoney = (str) => (privacyMode ? '••••' : str);
   const money = (v, decimals = 2) => maskMoney(`${sym}${formatNumber(v, decimals, decimals)}`);
@@ -252,28 +283,29 @@ const ExpensesPage = () => {
   // esto el mismo gasto penalizaba dos veces (bajaba el ahorro acumulado Y el
   // sobre seguía reteniendo su importe íntegro).
   const goalSpending = useMemo(
-    () => computeGoalSpendingByGoal(projects, entries, fxOpts),
-    [projects, entries, fxOpts],
+    () => computeGoalSpendingByGoal(projects, entries, { ...fxOpts, ratesByTarget, goals }),
+    [projects, entries, fxOpts, ratesByTarget, goals],
   );
 
   const goalsWithProgress = useMemo(() => (
     goals.map((goal) => ({
       ...goal,
-      progress: computeGoalProgress({ goal, today, spent: goalSpending[goal.id] || 0 }),
+      progress: computeGoalProgress({
+        goal, today, spent: goalSpending[goal.id] || 0, preferredCurrency,
+      }),
     }))
-  ), [goals, today, goalSpending]);
+  ), [goals, today, goalSpending, preferredCurrency]);
 
-  const totalSavedBalance = useMemo(() => (
+  const savedBalanceSummary = useMemo(() => (
     computeTotalSavedBalance(entries, initialBalance, today, fxOpts)
   ), [entries, initialBalance, today, fxOpts]);
+  const totalSavedBalance = savedBalanceSummary.balance;
 
   // Envelope pool: how much of the accumulated savings is committed to goals
   // and how much is still free. Lo ya gastado (goalSpending) NO sigue reservado.
   const goalsAllocatedTotal = useMemo(
-    // `today`: una meta vencida sin alcanzar deja de retener su saldo, que
-    // vuelve a "Disponible para asignar" (ver isGoalClosed).
-    () => computeAllocatedTotal(goals, goalSpending, { today }),
-    [goals, goalSpending, today],
+    () => computeAllocatedTotal(goals, goalSpending, { today, preferredCurrency, rates }).total,
+    [goals, goalSpending, today, preferredCurrency, rates],
   );
   const availableToAllocate = totalSavedBalance - goalsAllocatedTotal;
 
@@ -326,9 +358,13 @@ const ExpensesPage = () => {
       : []
   ), [activeTab, isFutureMonth, entries, year, month, fxOpts]);
 
-  const budgetStatuses = useMemo(() => (
-    computeBudgetStatus(entriesWithProjection, budgets, { year, month, ...fxOpts })
-  ), [entriesWithProjection, budgets, year, month, fxOpts]);
+  const budgetStatuses = useMemo(() => {
+    const budCur = budgetsCurrency || preferredCurrency;
+    const budRates = ratesByTarget?.[String(budCur).trim().toUpperCase()] || rates;
+    return computeBudgetStatus(entriesWithProjection, budgets, {
+      year, month, budgetsCurrency: budCur, rates: budRates, preferredCurrency,
+    });
+  }, [entriesWithProjection, budgets, budgetsCurrency, year, month, rates, ratesByTarget, preferredCurrency]);
 
   const donutData = useMemo(() => (
     computeCategoryBreakdownRange(entries, { from: donutFrom, to: donutTo, type: donutType, ...fxOpts })
@@ -340,11 +376,11 @@ const ExpensesPage = () => {
   );
 
   const fxExclusions = useMemo(() => {
-    const parts = [summary, donutData, projection, budgetStatuses];
+    const parts = [summary, donutData, projection, budgetStatuses, savedBalanceSummary];
     const excludedCount = Math.max(0, ...parts.map((p) => p?.excludedCount || 0));
     const notConvertible = parts.some((p) => p?.notConvertible);
     return { notConvertible, excludedCount };
-  }, [summary, donutData, projection, budgetStatuses]);
+  }, [summary, donutData, projection, budgetStatuses, savedBalanceSummary]);
 
   const balanceSeries = useMemo(() => (
     computeBalanceSeries({ entries, templates, year, today, initialBalance, ...fxOpts })
@@ -394,17 +430,6 @@ const ExpensesPage = () => {
       setEditingEntry(null);
       setIsEntryDialogOpen(true);
     }
-  };
-
-  const saveBudgets = async (next) => {
-    const { error } = await savePreferences({ expense_budgets: next });
-    if (error) {
-      toast({ title: t('expenses.toast_error'), description: error.message, variant: 'destructive' });
-      return false;
-    }
-    setBudgets(next);
-    toast({ title: t('expenses.budgets_saved') });
-    return true;
   };
 
   // Adds a user-defined category (by display name) for the given type and
@@ -473,30 +498,6 @@ const ExpensesPage = () => {
    * not applied) must NOT block the user — it degrades to "nothing imported yet"
    * and the UNIQUE index still stops a real double insert.
    */
-  const openBankImport = async () => {
-    // import_key completo vía fetchExpenseImportKeys (paginatedFetch)
-    const result = await fetchExpenseImportKeys(supabase, user.id);
-    applyExpenseImportKeysResult(result, {
-      setImportedKeys,
-      setIsBankImportOpen,
-      toast,
-      t,
-    });
-  };
-
-  const handleBankImportConfirm = async (rows, { bank }) => {
-    if (!rows.length) return false;
-    const { error } = await supabase.from('expense_entries').insert(rows);
-    if (error) {
-      toast({ title: t('expenses.toast_error'), description: error.message, variant: 'destructive' });
-      return false;
-    }
-    toast({ title: t('bank_import.toast_done', { count: rows.length, bank: t(`bank_import.bank_${bank}`) }) });
-    // No materialization pass: an imported movement is a one-off, never a template.
-    await reloadEntries(false);
-    return true;
-  };
-
   const saveGoal = async (value) => {
     const { error } = await savePreferences({ savings_goal_annual: value });
     if (error) {
@@ -678,7 +679,9 @@ const ExpensesPage = () => {
         userId={user?.id}
         defaultCurrency={preferredCurrency}
         existingKeys={importedKeys}
+        savedEntries={entries}
         onConfirm={handleBankImportConfirm}
+        privacyMode={privacyMode}
       />
 
       <DashboardCustomizer
@@ -875,6 +878,10 @@ const ExpensesPage = () => {
             <BudgetsCard
               statuses={budgetStatuses}
               budgets={budgets}
+              budgetsCurrency={budgetsCurrency}
+              preferredCurrency={preferredCurrency}
+              rates={ratesByTarget?.[String(budgetsCurrency || preferredCurrency).trim().toUpperCase()] || rates}
+              privacyMode={privacyMode}
               customCategories={customCategories.expense}
               onAddCategory={(name) => addCustomCategory('expense', name)}
               formatMoney={money}
@@ -1059,6 +1066,9 @@ const ExpensesPage = () => {
           availableToAllocate={availableToAllocate}
           formatMoney={money}
           formatPercent={percent}
+          preferredCurrency={preferredCurrency}
+          rates={rates}
+          privacyMode={privacyMode}
           onAdd={() => { setEditingGoal(null); setIsGoalFormOpen(true); }}
           onEdit={(goal) => { setEditingGoal(goal); setIsGoalFormOpen(true); }}
           onDelete={(goal) => setDeleteGoalTarget(goal)}
@@ -1079,6 +1089,9 @@ const ExpensesPage = () => {
           entries={entries}
           goalsById={goalsById}
           fxOpts={fxOpts}
+          preferredCurrency={preferredCurrency}
+          ratesByTarget={ratesByTarget}
+          privacyMode={privacyMode}
           formatMoney={money}
           formatPercent={percentMasked}
           onAdd={() => { setEditingProject(null); setIsProjectFormOpen(true); }}
@@ -1159,8 +1172,10 @@ const ExpensesPage = () => {
             rows={listRows}
             formatMoney={money}
             fxOpts={fxOpts}
+            privacyMode={privacyMode}
             onEdit={(row) => { setEditingEntry(row); setIsEntryDialogOpen(true); }}
             onDelete={handleRowDelete}
+            onUndoTransfer={handleUndoTransfer}
             emptyTitle={t('expenses.empty')}
             emptyHint={t('expenses.empty_hint')}
           />
@@ -1303,6 +1318,7 @@ const ExpensesPage = () => {
         open={isGoalFormOpen}
         onOpenChange={(open) => { setIsGoalFormOpen(open); if (!open) setEditingGoal(null); }}
         initial={editingGoal}
+        preferredCurrency={preferredCurrency}
         onSubmit={handleSubmitSavingsGoal}
       />
 

@@ -1,7 +1,8 @@
 /**
  * I3 — el entrypoint real debe arrancar con `node index` (cwd=server) y también
- * vía symlink. Hoy isDirectRun compara path.resolve(argv[1]) con import.meta.url
- * resuelto: `node index` (sin .js) y symlinks fallan en silencio (exit 0 sin listen).
+ * vía symlink. index.js arranca siempre (listen + crons); createApp vive en app.js.
+ * Guarda de regresión: si vuelve un isDirectRun que compare argv[1] con
+ * import.meta.url, `node index` (sin .js) y los symlinks saldrían sin listen.
  *
  * Nunca usa puertos 3000/4000 — listen(0) en un helper para obtener puerto libre.
  */

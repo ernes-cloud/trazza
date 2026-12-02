@@ -9,7 +9,7 @@ import { GUIDES_INDEX_PATH } from '@/lib/brokerGuides';
 /**
  * La 404 de la web: la ruta comodín del router y, prerenderizada, el
  * `dist/404.html`. nginx lo devolverá con estado 404 real cuando se aplique
- * `deploy/nginx/example.com.conf` (`error_page 404 /404.html`); hasta
+ * `deploy/nginx/trazza.cloud.conf` (`error_page 404 /404.html`); hasta
  * entonces responde 200 y esta página la pinta la SPA. Hasta el 2026-10-17
  * cualquier URL desconocida redirigía a la portada con un 200 (falso 404: Google
  * las indexaba como copias de la home).
@@ -43,11 +43,14 @@ const NotFoundPage = () => {
         <h1 className="text-3xl sm:text-4xl font-black text-slate-900 leading-tight mb-4">{t('not_found.heading')}</h1>
         <p className="text-base leading-relaxed text-slate-600 mb-10">{t('not_found.body')}</p>
         <nav className="flex flex-wrap gap-3">
-          <Link to="/auth" className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition-colors">
+          <Link to="/" className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition-colors">
             {t('not_found.cta_home')}
           </Link>
           <Link to={GUIDES_INDEX_PATH} className="rounded-lg border px-4 py-2.5 text-sm font-semibold text-slate-900 hover:border-blue-600 transition-colors" style={{ borderColor: 'rgba(15,23,42,0.18)' }}>
             {t('not_found.cta_guides')}
+          </Link>
+          <Link to="/blog" className="rounded-lg border px-4 py-2.5 text-sm font-semibold text-slate-900 hover:border-blue-600 transition-colors" style={{ borderColor: 'rgba(15,23,42,0.18)' }}>
+            {t('not_found.cta_blog')}
           </Link>
           <Link to="/app" className="px-4 py-2.5 text-sm font-semibold text-blue-600 hover:underline">
             {t('not_found.cta_app')}

@@ -21,8 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { getAppUrl } from '../src/lib/appUrl.js';
-import { NOT_FOUND_PAGE } from '../src/lib/siteMeta.js';
+import { SITE_URL, NOT_FOUND_PAGE } from '../src/lib/siteMeta.js';
 import { outputPathFor } from '../src/lib/seoHead.js';
 import {
   injectRoot, stripNoPrerender, isDataRoute, routesFromSitemap, PRERENDER_START,
@@ -141,7 +140,7 @@ export async function prerender({
   try {
     server = await startPreview();
     const sitemap = fs.readFileSync(path.join(distDir, 'sitemap.xml'), 'utf8');
-    const routes = [NOT_FOUND_PAGE.path, ...routesFromSitemap(sitemap, getAppUrl())];
+    const routes = [NOT_FOUND_PAGE.path, ...routesFromSitemap(sitemap, SITE_URL)];
     const ctx = await browser.newContext({ locale: 'es-ES', viewport: { width: 1280, height: 900 } });
     // La app no manda nada a Sentry ni a /api/log-error mientras se prerenderiza (main.jsx).
     await ctx.addInitScript(() => { window.__TRAZZA_PRERENDER__ = true; });
@@ -167,7 +166,7 @@ export async function prerender({
       fs.writeFileSync(target, linkPrerenderStylesheet(injectRoot(fs.readFileSync(target, 'utf8'), rootHtml, route), href));
     }
     // Los AVISO van por logger.warn (stderr): el log del build se captura con 2>&1
-    // (SERVIDOR.md, b). Hasta el 2026-10-18 este aviso no salía porque vite.config.js
+    // (plan de despliegue). Hasta el 2026-10-18 este aviso no salía porque vite.config.js
     // anulaba console.warn en todo el proceso que la carga, incluido este (preview()).
     // Con REQUIRE_BLOG=1 (build de despliegue) una ruta de datos sin pintar es un
     // error, no un AVISO: generate-seo pudo leer el blog y aun así el Chromium no
