@@ -129,4 +129,31 @@ describe('blog: marcas para el prerender y error visible', () => {
     expect(html).toContain('Qué es el TWR</h1>');
     expect(html).not.toContain('data-prerender');
   });
+  it('artículo cargado → enlaza los artículos relacionados y nunca a sí mismo', () => {
+    const qc = client();
+    qc.setQueryData(['blog_post', 'fifo'], {
+      slug: 'fifo',
+      title: 'Precio medio frente a FIFO: qué calcula tu broker',
+      excerpt: 'Dos métodos, dos ganancias.',
+      content: 'Hola',
+      created_at: '2026-10-01',
+    });
+    qc.setQueryData(['blog_posts'], [
+      { id: 1, slug: 'fifo', title: 'Precio medio frente a FIFO: qué calcula tu broker', excerpt: 'Dos métodos, dos ganancias.' },
+      { id: 2, slug: 'coste-medio', title: 'Coste medio frente a FIFO: tu broker y Hacienda', excerpt: 'Por qué no coinciden.' },
+    ]);
+    const html = render(qc, '/blog/fifo');
+    expect(html).toContain(es.blog.related_title);
+    expect(html).toContain('href="/blog/coste-medio"');
+    // El enlace al propio artículo no se repite dentro de la sección.
+    expect(html.match(/href="\/blog\//g)).toHaveLength(1);
+  });
+
+  it('artículo sin relacionados → no pinta la sección (mejor nada que ruido)', () => {
+    const qc = client();
+    qc.setQueryData(['blog_post', 'twr'], { slug: 'twr', title: 'Qué es el TWR', excerpt: 'e', content: 'Hola', created_at: '2026-10-01' });
+    qc.setQueryData(['blog_posts'], [{ id: 1, slug: 'twr', title: 'Qué es el TWR', excerpt: 'e' }]);
+    const html = render(qc, '/blog/twr');
+    expect(html).not.toContain(es.blog.related_title);
+  });
 });

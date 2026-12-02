@@ -12,6 +12,7 @@
     "back_to_blog": "Back to blog",
     "empty": "No published articles yet.",
     "read_more": "Read article",
+    "related_title": "Keep reading",
     "load_error": "We couldn't load the blog right now. Please try again in a few minutes.",
     "date_locale": "en-US"
   },

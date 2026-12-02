@@ -12,6 +12,7 @@
     "back_to_blog": "Volver al blog",
     "empty": "Todavía no hay artículos publicados.",
     "read_more": "Leer artículo",
+    "related_title": "Sigue leyendo",
     "load_error": "No hemos podido cargar el blog. Vuelve a intentarlo dentro de unos minutos.",
     "date_locale": "es-ES"
   },
